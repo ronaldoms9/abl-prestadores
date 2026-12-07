@@ -4,6 +4,8 @@ Sistema de Gestão de Prestadores da ABL PRIME (Laravel + MySQL, web responsiva,
 
 ## Onde está cada coisa
 
+- **Projeto no Claude:** https://claude.ai/code/project/chan_011stRR9kD6jYViXqm6mgJkN. Reúne as conversas do projeto. Os artefatos abaixo continuam nos mesmos links e são compartilhados com o projeto pelo **Share** de cada um.
+
 - **Andamento (fonte da verdade do status):** painel https://claude.ai/artifact/C1rJGpvjuzDrstcqeRJtmv. Itens, horas feitas por entrega e pendências externas.
 - **Especificação técnica (referência):** https://claude.ai/artifact/BU1tyS1dfn1KoaBFe47wG9. Arquitetura, modelo de dados, regras e backlog. É um doc do Claude: leia e edite com as ferramentas do Claude Docs, nunca com publicação de arquivo.
 - **Proposta comercial:** https://claude.ai/artifact/DUYdrGSKfuipS8Mo5wtscv.
