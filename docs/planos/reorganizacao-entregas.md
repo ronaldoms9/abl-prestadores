@@ -9,8 +9,8 @@ Base: develop em 08/12 (a branch e3/fatia-1-models já foi mergeada, commit eb94
 | Nova | Conteúdo | Origem | Horas | Situação |
 | --- | --- | --- | --- | --- |
 | E1 · Base e cadastros | Setup, permissões, auditoria, UauClient + simulado, importação, planilha, conciliação, consultas, monitoramento, deploy.sh (9A); PF/PJ, colaborador, equipes, CNPJ, documentos, cargos e remuneração, qualificações | E1 1–8, 9A, folga · E2 1, 2, 2b, 2c, 3, 5, 6, 7 | 173 | Pronta |
-| E2 · Contratos e benefícios | Modelos, geração de contrato/aditivo/distrato, vigência e alertas, admissão, desligamento, benefícios, aditivo automático | E3 1–9 | 106 | Pronta (falta instalar o dompdf, P11) |
-| E3 · Férias e fechamento | Períodos e saldo, aprovação em níveis, calendário, feriados e ocorrências, calculadora, competência e aprovação | E4 1–7 | 98 | Pronta |
+| E2 · Contratos, benefícios e férias | Modelos, geração de contrato/aditivo/distrato, vigência e alertas, admissão, desligamento, benefícios, aditivo automático; controle de férias (períodos e saldo, solicitação e aprovação em níveis, calendário) | E3 1–9 · E4 1–4 | 150 | Pronta (falta instalar o dompdf, P11) |
+| E3 · Fechamento mensal | Feriados e ocorrências, calculadora do fechamento, competência, conferência, ajustes e aprovação | E4 5–7 | 54 | Pronta |
 | E4 · Portal, notas e relatórios | Portal do colaborador, leitor de XML (nacional e ABRASF), conferência, alertas e ZIP; painel, seis relatórios, exportação, testes sem UAU, manuais | E5 1, 2, 3 (parte), 4, 5 · E6 1, 2, 3, 4 (parte), 6 (parte) | 112 | Pronta |
 | E5 · Homologação e integração UAU | VPS (9B), UAU real, e-mail real; gravação de pessoas e busca no UAU; modelos reais e homologação dos contratos; fechamento paralelo de um mês real; layouts municipais de XML; título de contas a pagar; homologação das notas | E1 9B · E2 4, 8 · E3 10 · E4 8 · E5 3 (resto), 6, 7 | 75 | Bloqueada: P1, P2, P3, P21, P23, P27 |
 | E6 · Produção e treinamento | Servidor de produção, backups, Sentry; ciclo final com o UAU; sessões de treinamento gravadas | E6 4 (resto), 5, 6 (resto) | 20 | Bloqueada: servidor e UAU de produção |
@@ -36,7 +36,9 @@ Base: develop em 08/12 (a branch e3/fatia-1-models já foi mergeada, commit eb94
 | — | Folga | Reserva da entrega | 3 | E1 | — |
 | | **Total** | | **173** | | |
 
-## Entrega 2 — Contratos e benefícios, por componente (106 h)
+## Entrega 2 — Contratos, benefícios e férias, por componente (150 h)
+
+O controle de férias (2.10 a 2.13) veio da entrega 3 em 2026-12-08, a pedido do Ronaldo; o escopo de contratos e benefícios não mudou.
 
 | # | Componente | O que entrega | Horas | Origem | Situação |
 | --- | --- | --- | --- | --- | --- |
@@ -49,7 +51,13 @@ Base: develop em 08/12 (a branch e3/fatia-1-models já foi mergeada, commit eb94
 | 2.7 | Tabela de benefícios | Benefício fixo mensal ou por dia trabalhado, valores com vigência, reajuste em lote com prévia | 14 | E3 f7 | Pronto; lista real (P14) |
 | 2.8 | Benefícios do colaborador | Vínculo com valor personalizado, encerramento, benefícios padrão por cargo | 8 | E3 f8 | Pronto |
 | 2.9 | Aditivos automáticos | Rascunho de aditivo ao reajustar, mudar cargo ou mudar benefício; tela "Aditivos pendentes" com geração em massa | 6 | E3 f9 | Pronto |
-| | **Total** | | **106** | | |
+| 2.10 | Base de dados de férias e fechamento | Tabelas da spec 3.4 (períodos, solicitações, níveis, feriados, ocorrências, competências, fechamentos) | 6 | E4 f1 | Pronto |
+| 2.11 | Períodos aquisitivos e saldo | Geração automática dos períodos de 12 meses, saldo e ajustes | 10 | E4 f2 | Pronto; regras do PJ com padrão (P17) |
+| 2.12 | Solicitação e aprovação de férias | Solicitação pelo RH e pelo gestor, validações, aprovação em níveis com e-mail, escalada, cancelamento e devolução de saldo | 18 | E4 f3 | Pronto; regras do PJ (P17) |
+| 2.13 | Calendário de ausências | Calendário com férias aprovadas e pendentes, faltas e feriados, filtros por obra e equipe | 10 | E4 f4 | Pronto |
+| | **Total** | | **150** | | |
+
+Fora das 584 h, também pronto e ligado às férias: fluxos de aprovação por colaborador, equipe e função (E4 f9, 14 h).
 
 ## Fora das 584 h (continua à parte)
 

@@ -20,8 +20,8 @@ plano de cada fatia.
 | Nova entrega | Origem (entrega original · fatias) | Horas | Situação |
 | --- | --- | --- | --- |
 | 1 — Base e cadastros | E1 1–8, 9A, folga · E2 1, 2, 2b, 2c, 3, 5, 6, 7 | 173 | Pronta |
-| 2 — Contratos e benefícios | E3 1–9 | 106 | Pronta (falta instalar o dompdf, P11) |
-| 3 — Férias e fechamento | E4 1–7 | 98 | Pronta |
+| 2 — Contratos, benefícios e férias | E3 1–9 · E4 1–4 | 150 | Pronta (falta instalar o dompdf, P11) |
+| 3 — Fechamento mensal | E4 5–7 | 54 | Pronta |
 | 4 — Portal, notas e relatórios | E5 1, 2, 3 (nacional e ABRASF), 4, 5 · E6 1, 2, 3, 4 (sem UAU), 6 (manuais) | 112 | Pronta |
 | 5 — Homologação e integração UAU | E1 9B · E2 4, 8 · E3 10 · E4 8 · E5 3 (layouts municipais), 6, 7 | 75 | Bloqueada: P1, P2, P3, P21, P23, P27 |
 | 6 — Produção e treinamento | E6 4 (ciclo com UAU), 5, 6 (sessões gravadas) | 20 | Bloqueada: servidor e UAU de produção |
