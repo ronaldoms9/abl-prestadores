@@ -1,6 +1,6 @@
 @extends('layouts.modal', [
     'title' => $colaborador->pessoaFisica->nome,
-    'size' => 'modal-lg',
+    'size' => 'modal-wide',
 ])
 
 @section('footer')
@@ -25,14 +25,105 @@
         <dt class="col-sm-3">Empresa</dt>
         <dd class="col-sm-9">{{ $colaborador->empresa?->razao_social ?? '—' }}</dd>
 
-        <dt class="col-sm-3">Obra</dt>
-        <dd class="col-sm-9">{{ $colaborador->obra?->descricao ?? '—' }}</dd>
+        <dt class="col-sm-3">{{ $colaborador->obras->count() > 1 ? 'Obras' : 'Obra' }}</dt>
+        <dd class="col-sm-9">
+            @if ($colaborador->obras->count() > 1)
+                {{ $colaborador->obras->where('inicio', '<=', now())->map(fn ($o) => $o->obra->descricao.' ('.number_format((float) $o->percentual, 2, ',', '.').'%)')->implode(' · ') }}
+            @else
+                {{ $colaborador->obra?->descricao ?? '—' }}
+            @endif
+        </dd>
 
         <dt class="col-sm-3">Admissão</dt>
         <dd class="col-sm-9">{{ $colaborador->data_admissao?->format('d/m/Y') ?? '—' }}</dd>
+
+        @if ($colaborador->status === \App\Enums\StatusColaborador::Desligado)
+            <dt class="col-sm-3">Desligamento</dt>
+            <dd class="col-sm-9">Último dia de trabalho: {{ $colaborador->data_desligamento?->format('d/m/Y') ?? '—' }}. Motivo: {{ $colaborador->motivo_desligamento ?? '—' }}</dd>
+        @endif
     </dl>
 
-    <h6 class="text-semibold">Equipes</h6>
+    @permission('colaborador-desligar')
+        @if ($colaborador->status !== \App\Enums\StatusColaborador::Desligado)
+            <p><a href="javascript:requestIntoModal('{{ route('desligamento.form', $colaborador->id) }}')" class="btn btn-outline-danger btn-sm"><i class="bi bi-box-arrow-right"></i> Desligar colaborador</a></p>
+        @endif
+    @endpermission
+
+    @permission('remuneracao-list')
+        @php
+            $atual = $colaborador->remuneracoes->firstWhere('vigencia_fim', null);
+            $fmt = fn ($v) => 'R$ '.number_format($v, 2, ',', '.');
+            $aviso = $atual ? $colaborador->cargo?->avisoDeFaixa(\App\Support\Dinheiro::centavos($atual->valor_mensal)) : null;
+        @endphp
+        <h6 class="text-semibold">Remuneração</h6>
+        @if ($colaborador->remuneracoes->isEmpty())
+            <p class="text-muted">Sem remuneração definida.</p>
+        @else
+            <p class="mb-1"><strong>{{ $fmt($atual->valor_mensal) }}</strong> por mês, desde {{ $atual->vigencia_inicio->format('d/m/Y') }}.
+                @if ($aviso)<span class="text-warning">Atenção: {{ $aviso }}.</span>@endif
+            </p>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead><tr><th>De</th><th>Até</th><th class="text-end">Valor mensal</th></tr></thead>
+                    <tbody>
+                    @foreach ($colaborador->remuneracoes as $linha)
+                        <tr>
+                            <td>{{ $linha->vigencia_inicio->format('d/m/Y') }}</td>
+                            <td>{{ $linha->vigencia_fim ? $linha->vigencia_fim->copy()->subDay()->format('d/m/Y') : 'atual' }}</td>
+                            <td class="text-end">{{ $fmt($linha->valor_mensal) }}</td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+
+        @permission('remuneracao-reajustar')
+            @if ($colaborador->status !== \App\Enums\StatusColaborador::Desligado)
+                <form id="form-remuneracao" class="row g-2 align-items-end mb-3"
+                      action="{{ $atual ? route('remuneracao.reajustar', $colaborador->id) : route('remuneracao.definir', $colaborador->id) }}">
+                    @if ($atual)
+                        <div class="col-sm-3">
+                            <label for="rem-forma" class="small text-semibold">Reajuste</label>
+                            <select id="rem-forma" name="forma" class="form-select form-select-sm">
+                                <option value="percentual">Percentual (%)</option>
+                                <option value="valor">Valor (R$) somado</option>
+                            </select>
+                        </div>
+                    @endif
+                    <div class="col-sm-3">
+                        <label for="rem-valor" class="small text-semibold">{{ $atual ? 'Valor do reajuste' : 'Remuneração mensal (R$)' }}</label>
+                        <input id="rem-valor" type="number" step="0.01" min="0.01" name="valor" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-sm-4">
+                        <label for="rem-vigencia" class="small text-semibold">Vale a partir de</label>
+                        <input id="rem-vigencia" type="date" name="vigencia" class="form-control form-control-sm" value="{{ now()->toDateString() }}" required>
+                    </div>
+                    <div class="col-sm-2"><button type="submit" class="btn btn-primary btn-sm w-100">{{ $atual ? 'Reajustar' : 'Definir' }}</button></div>
+                </form>
+            @endif
+        @endpermission
+    @endpermission
+
+    @include('colaboradores._obras', ['recarregarUrl' => route('colaborador.show', $colaborador->id)])
+
+    @permission('ferias-list')
+        @include('colaboradores._ferias', ['recarregarUrl' => route('colaborador.show', $colaborador->id)])
+    @endpermission
+
+    @permission('admissao-gerir')
+        @include('colaboradores._admissao', ['recarregarUrl' => route('colaborador.show', $colaborador->id)])
+    @endpermission
+
+    @permission('contrato-list')
+        @include('colaboradores._contratos', ['recarregarUrl' => route('colaborador.show', $colaborador->id)])
+    @endpermission
+
+    @permission('beneficio-list')
+        @include('colaboradores._beneficios', ['recarregarUrl' => route('colaborador.show', $colaborador->id)])
+    @endpermission
+
+    <h6 class="text-semibold mt-3">Equipes</h6>
     @if ($colaborador->vinculosEquipe->isEmpty())
         <p class="text-muted">Não está em nenhuma equipe.</p>
     @else
@@ -81,6 +172,19 @@
         @endif
     @endpermission
 
+    @permission('qualificacao-list')
+        @include('cadastros._qualificacoes', ['recarregarUrl' => route('colaborador.show', $colaborador->id)])
+    @endpermission
+
+    @permission('documento-list')
+        @include('cadastros._documentos', [
+            'donoApelido' => 'colaborador',
+            'donoId' => $colaborador->id,
+            'documentos' => $colaborador->documentos,
+            'recarregarUrl' => route('colaborador.show', $colaborador->id),
+        ])
+    @endpermission
+
     <h6 class="text-semibold mt-3">Histórico</h6>
     @php $pessoa = $colaborador; @endphp
     @include('cadastros._historico')
@@ -90,6 +194,11 @@
         (() => {
             const recarregar = () => requestIntoModal(@json(route('colaborador.show', $colaborador->id)));
             const falha = (e) => showNotify('Atenção', e.response?.data?.message || 'Ocorreu um erro, informe à administração.', 'error');
+            const formRem = document.getElementById('form-remuneracao');
+            if (formRem) formRem.addEventListener('submit', (ev) => {
+                ev.preventDefault();
+                axios.post(formRem.action, new FormData(formRem)).then((r) => { showNotify('Sucesso', r.data.message); recarregar(); }).catch(falha);
+            });
             const form = document.getElementById('form-equipe');
             if (form) form.addEventListener('submit', (ev) => {
                 ev.preventDefault();

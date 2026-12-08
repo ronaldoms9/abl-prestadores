@@ -39,6 +39,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
+        // PDF dos contratos: dompdf quando instalado; sem ele, falha clara na geração (E3, fatia 3).
+        $this->app->bind(
+            \App\Support\Contratos\GeradorPdf::class,
+            class_exists(\Dompdf\Dompdf::class) ? \App\Support\Contratos\DompdfGerador::class : \App\Support\Contratos\PdfIndisponivel::class,
+        );
+
+        // Competência aprovada (ou fechada) não aceita mais lançamentos com data no mês (E4, fatia 7).
+        $this->app->bind(\App\Support\Competencias\CompetenciaFechada::class, \App\Support\Competencias\CompetenciasAprovadas::class);
         $this->app->singleton(Sanitizador::class, fn () => new Sanitizador(config('uau.campos_ocultos', [])));
         $this->app->bind(UauClient::class, fn ($app) => new UauClient($app->make(RegistroIntegracao::class), config('uau')));
         $this->app->bind(FakeUauClient::class, fn ($app) => new FakeUauClient($app->make(RegistroIntegracao::class), config('uau.fake_fixtures')));
@@ -86,6 +94,26 @@ class AppServiceProvider extends ServiceProvider
             'colaborador' => Colaborador::class,
             'equipe' => Equipe::class,
             'cargo' => Cargo::class,
+            'qualificacao-tipo' => \App\Models\QualificacaoTipo::class,
+            'documento-tipo' => \App\Models\DocumentoTipo::class,
+            'reajuste' => \App\Models\Reajuste::class,
+            'contrato-modelo' => \App\Models\ContratoModelo::class,
+            'contrato' => \App\Models\Contrato::class,
+            'beneficio' => \App\Models\Beneficio::class,
+            'beneficio-valor' => \App\Models\BeneficioValor::class,
+            'colaborador-beneficio' => \App\Models\ColaboradorBeneficio::class,
+            'remuneracao' => \App\Models\Remuneracao::class,
+            'ajuste-avulso' => \App\Models\AjusteAvulso::class,
+            'ferias-solicitacao' => \App\Models\FeriasSolicitacao::class,
+            'feriado' => \App\Models\Feriado::class,
+            'ocorrencia' => \App\Models\Ocorrencia::class,
+            'competencia' => \App\Models\Competencia::class,
+            'fechamento' => \App\Models\Fechamento::class,
+            'colaborador-obra' => \App\Models\ColaboradorObra::class,
+            'fechamento-rateio' => \App\Models\FechamentoRateio::class,
+            'nota-fiscal' => \App\Models\NotaFiscal::class,
+            'nota-retencao' => \App\Models\NotaRetencao::class,
+            'titulo-pagar' => \App\Models\TituloPagar::class,
             'importacao-pessoa' => ImportacaoPessoa::class,
             'sincronizacao' => Sincronizacao::class,
             'integracao-log' => IntegracaoLog::class,

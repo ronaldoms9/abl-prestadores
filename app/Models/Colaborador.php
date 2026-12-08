@@ -9,6 +9,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -68,6 +69,26 @@ class Colaborador extends Model
         return $this->belongsTo(Obra::class);
     }
 
+    /** Partes do colaborador em cada obra, com vigência (rateio). */
+    public function obras(): HasMany
+    {
+        return $this->hasMany(ColaboradorObra::class, 'colaborador_id');
+    }
+
+    /**
+     * Colaboradores que atuam na obra na data (hoje, por padrão): pelo rateio vigente ou,
+     * sem rateio, pela obra do cadastro.
+     */
+    public function scopeNaObra(Builder $query, int|string $obraId, CarbonInterface|string|null $data = null): Builder
+    {
+        $data ??= now();
+
+        return $query->where(fn (Builder $q) => $q
+            ->where(fn (Builder $sem) => $sem->where('colaboradores.obra_id', $obraId)
+                ->whereNotIn('colaboradores.id', ColaboradorObra::query()->vigentesEm($data)->select('colaborador_id')))
+            ->orWhereIn('colaboradores.id', ColaboradorObra::query()->vigentesEm($data)->where('obra_id', $obraId)->select('colaborador_id')));
+    }
+
     public function remuneracoes(): HasMany
     {
         return $this->hasMany(Remuneracao::class, 'colaborador_id');
@@ -83,6 +104,31 @@ class Colaborador extends Model
         return $this->hasMany(ColaboradorQualificacao::class, 'colaborador_id');
     }
 
+    public function contratos(): HasMany
+    {
+        return $this->hasMany(Contrato::class, 'colaborador_id');
+    }
+
+    public function beneficios(): HasMany
+    {
+        return $this->hasMany(ColaboradorBeneficio::class, 'colaborador_id');
+    }
+
+    public function feriasSolicitacoes(): HasMany
+    {
+        return $this->hasMany(FeriasSolicitacao::class, 'colaborador_id');
+    }
+
+    public function feriasPeriodos(): HasMany
+    {
+        return $this->hasMany(FeriasPeriodo::class, 'colaborador_id');
+    }
+
+    public function checklistAdmissao(): HasMany
+    {
+        return $this->hasMany(AdmissaoChecklist::class, 'colaborador_id');
+    }
+
     /** Equipes em que o colaborador está no dia. */
     public function equipesVigentesEm(CarbonInterface|string $data): Builder
     {
@@ -90,6 +136,11 @@ class Colaborador extends Model
             ->where('colaborador_id', $this->id)
             ->vigentesEm($data)
             ->select('equipe_id'));
+    }
+
+    public function documentos(): MorphMany
+    {
+        return $this->morphMany(Documento::class, 'documentavel');
     }
 
     protected function prefixoAuditoria(): string

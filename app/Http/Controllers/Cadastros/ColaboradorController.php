@@ -2,7 +2,14 @@
 
 namespace App\Http\Controllers\Cadastros;
 
+use App\Actions\Beneficios\BeneficioVigente;
+use App\Actions\Cadastros\DefinirRateioObras;
 use App\Actions\Cadastros\SalvarColaborador;
+use App\Models\Beneficio;
+use App\Support\Admissao\ItensAutomaticos;
+use App\Models\ContratoModelo;
+use App\Actions\Documentos\DocumentosAVencer;
+use App\Actions\Qualificacoes\SituacaoQualificacoes;
 use App\Actions\Equipes\EncerrarVinculo;
 use App\Actions\Equipes\VincularColaborador;
 use App\Enums\StatusColaborador;
@@ -10,10 +17,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Cargo;
 use App\Models\Colaborador;
 use App\Models\ColaboradorEquipe;
+use App\Models\DocumentoTipo;
 use App\Models\Empresa;
 use App\Models\Equipe;
 use App\Models\Obra;
 use App\Models\PessoaFisica;
+use App\Models\QualificacaoTipo;
 use App\Models\VinculoSugerido;
 use App\Support\Auditoria;
 use App\Support\Documento;
@@ -55,7 +64,7 @@ class ColaboradorController extends Controller
         return view('cadastros.index', [
             'titulo' => 'Colaboradores',
             'placeholder' => 'Nome, CPF, razão social ou CNPJ',
-            'aviso' => 'O gestor vê só os colaboradores das equipes que gere hoje. A admissão (contrato e checklist) é da Entrega 3.',
+            'aviso' => 'O gestor vê só os colaboradores das equipes que gere hoje.',
             'html' => $html,
             'situacoes' => self::SITUACOES,
             'novo' => auth()->user()->can('colaborador-create') ? ['rota' => route('colaborador.form'), 'rotulo' => 'Novo colaborador'] : null,
@@ -64,12 +73,28 @@ class ColaboradorController extends Controller
 
     public function show($id)
     {
+        $veRemuneracao = auth()->user()->can('remuneracao-list');
+        $veBeneficios = auth()->user()->can('beneficio-list');
+        $veContratos = auth()->user()->can('contrato-list');
+        $gereAdmissao = auth()->user()->can('admissao-gerir');
+        $veFerias = auth()->user()->can('ferias-list');
+
         $colaborador = Colaborador::visiveisPara(auth()->user())
+            ->when(auth()->user()->can('qualificacao-list'), fn ($q) => $q->with(['qualificacoes.tipo', 'cargo.exigencias' => fn ($e) => $e->where('obrigatoria', true), 'cargo.exigencias.tipo']))
+            ->when(auth()->user()->can('documento-list'), fn ($q) => $q->with(['documentos' => fn ($d) => $d->orderByRaw('validade is null')->orderBy('validade'), 'documentos.tipoDocumento']))
+            ->when($veFerias, fn ($q) => $q->with(['feriasPeriodos' => fn ($f) => $f->orderByDesc('aquisitivo_inicio'), 'feriasSolicitacoes' => fn ($f) => $f->orderByDesc('inicio')]))
+            ->when($gereAdmissao, fn ($q) => $q->with(['checklistAdmissao' => fn ($l) => $l->orderBy('ordem')->orderBy('id'), 'checklistAdmissao.concluidoPor']))
+            ->when($veContratos, fn ($q) => $q->with(['contratos' => fn ($c) => $c->orderBy('id'), 'contratos.modelo']))
+            ->when($veBeneficios, fn ($q) => $q->with(['beneficios' => fn ($b) => $b->orderByRaw('fim is not null')->orderByDesc('inicio'), 'beneficios.beneficio']))
+            ->when($veRemuneracao, fn ($q) => $q->with(['remuneracoes' => fn ($r) => $r->orderByDesc('vigencia_inicio')->orderByDesc('id')]))
             ->with([
                 'pessoaFisica', 'pessoaJuridica', 'cargo', 'empresa', 'obra',
+                'obras' => fn ($o) => $o->where(fn ($w) => $w->whereNull('fim')->orWhereDate('fim', '>', now()->toDateString()))->orderBy('inicio'),
+                'obras.obra',
                 'vinculosEquipe' => fn ($q) => $q->orderByRaw('fim is not null')->orderByDesc('inicio'),
                 'vinculosEquipe.equipe',
-                'activities' => fn ($q) => $q->latest('id')->limit(15),
+                // Quem não vê remuneração também não vê, no histórico, que ela foi definida.
+                'activities' => fn ($q) => $q->when(! $veRemuneracao, fn ($w) => $w->where('event', '!=', 'remuneracao-definida'))->latest('id')->limit(15),
                 'activities.causer',
             ])
             ->findOrFail($id);
@@ -78,7 +103,21 @@ class ColaboradorController extends Controller
             ? Equipe::ativos()->whereNotIn('id', $colaborador->vinculosEquipe->whereNull('fim')->pluck('equipe_id'))->orderBy('nome')->get()
             : collect();
 
-        return view('colaboradores.show', ['colaborador' => $colaborador, 'equipesLivres' => $equipesLivres]);
+        $verDocumentos = auth()->user()->can('documento-list');
+
+        return view('colaboradores.show', [
+            'colaborador' => $colaborador,
+            'equipesLivres' => $equipesLivres,
+            'obrasDisponiveis' => auth()->user()->can('colaborador-edit') ? Obra::ativos()->when($colaborador->empresa_id, fn ($q, $e) => $q->where('empresa_id', $e))->orderBy('descricao')->get(['id', 'codigo', 'descricao']) : collect(),
+            'tiposDocumento' => auth()->user()->can('documento-edit') ? DocumentoTipo::paraDono('colaborador')->orderBy('nome')->get() : null,
+            'tiposQualificacao' => auth()->user()->can('qualificacao-edit') ? QualificacaoTipo::ativos()->orderBy('nome')->get() : null,
+            'situacaoQualificacoes' => auth()->user()->can('qualificacao-list') ? app(SituacaoQualificacoes::class)->situacao($colaborador, now(), (int) config('cadastros.alertas.qualificacoes_dias')) : null,
+            'admissaoAutomaticos' => $gereAdmissao && $colaborador->status === StatusColaborador::PreAdmissao && $colaborador->checklistAdmissao->isNotEmpty() ? app(ItensAutomaticos::class)->avaliar($colaborador, now()) : [],
+            'modelosContrato' => auth()->user()->can('contrato-gerar') ? ContratoModelo::ativos()->orderBy('tipo')->orderBy('nome')->get() : collect(),
+            'beneficiosAtuais' => $veBeneficios ? app(BeneficioVigente::class)->listaEm($colaborador, now())->keyBy(fn ($i) => $i['vinculo']->id) : collect(),
+            'beneficiosDisponiveis' => auth()->user()->can('colaborador-beneficio-edit') ? Beneficio::ativos()->orderBy('nome')->get() : collect(),
+            'vencidos' => $verDocumentos ? app(DocumentosAVencer::class)->vencidosDoColaborador($colaborador, now()) : collect(),
+        ]);
     }
 
     public function form($id = 0)
@@ -161,6 +200,27 @@ class ColaboradorController extends Controller
         Auditoria::registrar('colaborador-equipe-vinculado', $colaborador, ['equipe' => $vinculo->equipe->nome ?? Equipe::find($vinculo->equipe_id)->nome, 'inicio' => $vinculo->inicio->toDateString()]);
 
         return response()->json(['success' => true, 'message' => 'Colaborador incluído na equipe.', 'data' => []]);
+    }
+
+    /** Define em quais obras o colaborador atua e quanto de cada uma, a partir de uma data (E4, fatia 10). */
+    public function obrasStore(Request $request, DefinirRateioObras $definir, $id)
+    {
+        $colaborador = Colaborador::findOrFail($id);
+
+        $validos = $this->validarFormulario($request, $request->all(), [
+            'inicio' => ['required', 'date'],
+            'obras' => ['required', 'array', 'min:1'],
+            'obras.*.obra_id' => ['required', 'integer'],
+            'obras.*.percentual' => ['required', 'numeric'],
+        ], ['inicio' => 'data de início', 'obras' => 'obras', 'obras.*.obra_id' => 'obra', 'obras.*.percentual' => 'percentual']);
+
+        try {
+            $definir->executar($colaborador, array_values($validos['obras']), Carbon::parse($validos['inicio']));
+        } catch (ValidationException $e) {
+            return response()->json(['success' => false, 'message' => implode(' ', $e->validator->errors()->all()), 'data' => null], 422);
+        }
+
+        return response()->json(['success' => true, 'message' => 'Rateio de obras salvo.', 'data' => []]);
     }
 
     public function equipeEncerrar(Request $request, EncerrarVinculo $encerrar, $id)

@@ -54,7 +54,7 @@
         </div>
         <div class="col-sm-4 form-group">
             <label for="obra_id" class="text-semibold small">Obra (centro de custo)</label>
-            <select id="obra_id" name="obra_id" class="form-select">
+            <select id="obra_id" name="obra_id" class="form-select" @disabled($colaborador->exists && $colaborador->obras()->vigentesEm(now())->count() > 1)>
                 <option value="">Sem obra</option>
                 @foreach ($obras as $obra)
                     <option value="{{ $obra->id }}" data-empresa="{{ $obra->empresa_id }}" @selected($colaborador->obra_id === $obra->id)>{{ $obra->descricao }}</option>
@@ -63,7 +63,7 @@
         </div>
     </div>
 
-    <p class="text-muted small mb-0 mt-2">O colaborador nasce em pré-admissão. Contrato e admissão são da Entrega 3.</p>
+    <p class="text-muted small mb-0 mt-2">O colaborador nasce em pré-admissão. A admissão (checklist e contrato) é feita na ficha do colaborador.</p>
 
     @push('scripts')
     <script>

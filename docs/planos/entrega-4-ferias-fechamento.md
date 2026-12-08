@@ -5,6 +5,10 @@ solicitações passam por aprovação em níveis com e-mail, e o RH fecha o mês
 sistema calcula remuneração e benefícios proporcionais, o RH ajusta, o
 financeiro aprova e o fechamento fica imutável.
 
+## Situação
+
+Fatias 1 a 7 implementadas na branch `e3/fatia-1-models` (98 de 104 h), detalhadas em `entrega-4-fatia-{1..7}-*.md`. Falta a fatia 8 (homologação com fechamento paralelo de um mês real, roteiro em `docs/homologacao/roteiro-validacao-e4.md`). Os padrões de proporcionalidade, sábado, férias e benefício fixo estão assumidos por configuração; os valores precisam ser validados com o RH num mês real.
+
 ## Antes de começar
 
 | Item | Responsável | Bloqueia |
