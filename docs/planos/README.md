@@ -1,26 +1,51 @@
 # Planos de implementação — Gestão de Prestadores ABL PRIME
 
-Seis planos, um por entrega da proposta comercial (584 h, ~17 semanas). Cada
-plano quebra a entrega em fatias com horas que somam o valor contratado, lista
-o que precisa estar decidido antes de começar e define o critério de aceite da
-homologação.
+Seis planos, um por entrega da proposta comercial original (584 h). Cada
+plano quebra a entrega em fatias com horas, lista o que precisa estar decidido
+antes de começar e define o critério de aceite da homologação.
 
 Fontes:
 - [Proposta comercial](https://claude.ai/artifact/DUYdrGSKfuipS8Mo5wtscv) — escopo e valores (o contrato).
 - [Especificação técnica](https://claude.ai/artifact/BU1tyS1dfn1KoaBFe47wG9) — modelo de dados, regras e backlog. As seções citadas nos planos (ex.: "spec 3.2") são dela.
 
-| Entrega | Plano | Horas | Semanas | Bloqueada por |
-| --- | --- | --- | --- | --- |
-| 1 — Base + UAU (leitura) | [entrega-1-base-uau-leitura.md](entrega-1-base-uau-leitura.md) | 96 | 1–3 | UAU API em HTTPS + usuário técnico + token de integração; VPS de homologação |
-| 2 — Cadastros completos | [entrega-2-cadastros.md](entrega-2-cadastros.md) | 104 | 4–6 | Endpoint de gravação de pessoa; matriz de permissões validada |
-| 3 — Contratos e benefícios | [entrega-3-contratos-beneficios.md](entrega-3-contratos-beneficios.md) | 112 | 7–9 | Modelos de contrato/aditivo/distrato atuais; regra do benefício fixo |
-| 4 — Férias e fechamento | [entrega-4-ferias-fechamento.md](entrega-4-ferias-fechamento.md) | 104 | 10–12 | Regras de proporcionalidade, sábado e férias PJ |
-| 5 — Notas fiscais e contas a pagar | [entrega-5-notas-contas-pagar.md](entrega-5-notas-contas-pagar.md) | 88 | 13–15 | Municípios emissores; endpoint de título; regra de vencimento; de-para |
-| 6 — Relatórios e implantação | [entrega-6-relatorios-implantacao.md](entrega-6-relatorios-implantacao.md) | 80 | 16–17 | Servidor de produção contratado; UAU de produção liberado |
+## Entregas reorganizadas (decidido em 2026-12-08)
 
-As entregas são sequenciais: cada uma usa as tabelas e as ações da anterior. A
-única exceção possível é adiantar o leitor de XML (E5) durante a E4, se os
-municípios forem definidos cedo.
+Cada entrega fecha só com o que está pronto e testado; o que depende da ABL
+PRIME (UAU, VPS, domínio, dados reais) ou de homologação passou para as
+entregas seguintes. O total continua 584 h. Detalhe e origem de cada fatia em
+[reorganizacao-entregas.md](reorganizacao-entregas.md). Os arquivos
+`entrega-N-*` mantêm a numeração original: a coluna "Origem" diz onde está o
+plano de cada fatia.
+
+| Nova entrega | Origem (entrega original · fatias) | Horas | Situação |
+| --- | --- | --- | --- |
+| 1 — Base e cadastros | E1 1–8, 9A, folga · E2 1, 2, 2b, 2c, 3, 5, 6, 7 | 173 | Pronta |
+| 2 — Contratos e benefícios | E3 1–9 | 106 | Pronta (falta instalar o dompdf, P11) |
+| 3 — Férias e fechamento | E4 1–7 | 98 | Pronta |
+| 4 — Portal, notas e relatórios | E5 1, 2, 3 (nacional e ABRASF), 4, 5 · E6 1, 2, 3, 4 (sem UAU), 6 (manuais) | 112 | Pronta |
+| 5 — Homologação e integração UAU | E1 9B · E2 4, 8 · E3 10 · E4 8 · E5 3 (layouts municipais), 6, 7 | 75 | Bloqueada: P1, P2, P3, P21, P23, P27 |
+| 6 — Produção e treinamento | E6 4 (ciclo com UAU), 5, 6 (sessões gravadas) | 20 | Bloqueada: servidor e UAU de produção |
+| | **Total** | **584** | |
+
+Fora das 584 h: E4 fatias 9 (fluxos de férias, 14 h) e 10 (rateio multi-obra,
+18 h), feitas, com horas a combinar; e o módulo de solicitações
+([formularios-fluxos-de-aprovacao.md](formularios-fluxos-de-aprovacao.md)).
+
+Antes de fechar as entregas 1 a 4: instalar o dompdf (P11) e rodar a suíte e o
+`migrate:fresh --seed` em MySQL (P24). As regras com padrão assumido (P15–P20,
+P22) entram como configuração e são confirmadas na entrega 5. A mudança nos
+valores das parcelas de aceite precisa do acordo da ABL PRIME.
+
+### Planos originais
+
+| Entrega original | Plano | Horas |
+| --- | --- | --- |
+| 1 — Base + UAU (leitura) | [entrega-1-base-uau-leitura.md](entrega-1-base-uau-leitura.md) | 96 |
+| 2 — Cadastros completos | [entrega-2-cadastros.md](entrega-2-cadastros.md) | 104 |
+| 3 — Contratos e benefícios | [entrega-3-contratos-beneficios.md](entrega-3-contratos-beneficios.md) | 112 |
+| 4 — Férias e fechamento | [entrega-4-ferias-fechamento.md](entrega-4-ferias-fechamento.md) | 104 |
+| 5 — Notas fiscais e contas a pagar | [entrega-5-notas-contas-pagar.md](entrega-5-notas-contas-pagar.md) | 88 |
+| 6 — Relatórios e implantação | [entrega-6-relatorios-implantacao.md](entrega-6-relatorios-implantacao.md) | 80 |
 
 ## Decisões transversais
 
