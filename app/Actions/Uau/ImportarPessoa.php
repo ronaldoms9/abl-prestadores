@@ -97,10 +97,14 @@ class ImportarPessoa
         });
     }
 
-    /** Pessoa que o UAU não encontra mais vira inativa; excluída fica como está. */
+    /**
+     * Pessoa que veio do UAU e que ele não encontra mais vira inativa; excluída
+     * fica como está. Pessoa cadastrada só no sistema (sem uau_codigo) também
+     * fica como está: o UAU não a conhece até a gravação no UAU (E2-6).
+     */
     private function naoEncontrada(PessoaFisica|PessoaJuridica|null $local): ResultadoPessoa
     {
-        if ($local !== null && ! $local->trashed() && $local->ativo) {
+        if ($local !== null && $local->uau_codigo !== null && ! $local->trashed() && $local->ativo) {
             Upsert::inativar($local::class, [$local->getKey()]);
             $local->refresh();
         }

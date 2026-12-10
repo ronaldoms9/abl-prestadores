@@ -152,6 +152,17 @@ class ImportarPessoaTest extends TestCase
         $this->assertFalse(PessoaFisica::sole()->ativo);
     }
 
+    public function test_cadastrada_so_no_sistema_que_o_uau_nao_encontra_continua_ativa(): void
+    {
+        $this->simularUau();
+        $pessoa = PessoaFisica::factory()->create(['cpf' => '11144477735', 'uau_codigo' => null, 'ativo' => true]);
+
+        $resultado = $this->importar('11144477735');
+
+        $this->assertSame(ResultadoImportacao::NaoEncontrada, $resultado->resultado);
+        $this->assertTrue($pessoa->fresh()->ativo);
+    }
+
     public function test_excluida_que_o_uau_nao_encontra_fica_como_esta(): void
     {
         $this->simularUau();
