@@ -80,6 +80,14 @@ Route::group(['middleware' => 'auth'], function () {
             ->whereNumber('id')->name('pessoa-fisica.store');
     });
 
+    /** Primeiro passo do cadastro de PF e PJ: busca no sistema e no UAU (E2 fatia 4a). */
+    Route::group(['prefix' => 'pessoas/busca-uau', 'middleware' => 'permission:pessoa-create'], function(){
+        $c = App\Http\Controllers\Cadastros\BuscaUauController::class;
+        Route::get('/resultado/{chave}', [$c, 'resultado'])->whereUuid('chave')->name('busca-uau.resultado');
+        Route::get('/{cadastro}', [$c, 'form'])->whereIn('cadastro', ['pessoa-fisica', 'pessoa-juridica'])->name('busca-uau.form');
+        Route::post('/{cadastro}', [$c, 'iniciar'])->whereIn('cadastro', ['pessoa-fisica', 'pessoa-juridica'])->name('busca-uau.iniciar');
+    });
+
     Route::group(['prefix' => 'pessoas/juridicas', 'middleware' => 'permission:pessoa-list'], function(){
         Route::get('/', [App\Http\Controllers\Cadastros\PessoaJuridicaController::class, 'index'])->name('pessoa-juridica.index');
         Route::get('/{id}', [App\Http\Controllers\Cadastros\PessoaJuridicaController::class, 'show'])

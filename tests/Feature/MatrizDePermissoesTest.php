@@ -45,6 +45,7 @@ class MatrizDePermissoesTest extends TestCase
 
     private const PARAMETROS = [
         'apelido' => 'colaborador', 'slug' => 'custo-por-obra', 'formato' => 'xlsx', 'tipo' => 'pdf', 'arquivo' => 'x.zip',
+        'cadastro' => 'pessoa-fisica', 'chave' => '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d',
     ];
 
     protected function setUp(): void
