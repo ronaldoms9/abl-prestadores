@@ -10,6 +10,7 @@
 @endsection
 
 @section('content')
+    @include('cadastros._aviso-busca-uau', ['motivo' => $buscaUau ?? null])
     @if ($pessoa->uau_codigo)
         <div class="alert alert-warning small">
             Esta pessoa vem do UAU (código {{ $pessoa->uau_codigo }}). Enquanto a gravação no UAU não estiver ligada,

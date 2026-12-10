@@ -212,7 +212,8 @@ return [
         ],
         'supervisor-uau' => [
             'connection' => 'redis',
-            'queue' => ['uau'],
+            // uau-busca primeiro: a busca do cadastro tem alguém esperando na tela (E2 fatia 4a).
+            'queue' => ['uau-busca', 'uau'],
             'balance' => 'simple',
             'maxProcesses' => 1,
             'maxTime' => 0,
