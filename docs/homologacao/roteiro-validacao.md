@@ -146,16 +146,23 @@ ABL PRIME informar o significado de cada código. Depois disso, passa a mostrar 
 
 **Quem faz:** RH; depois um Gestor.
 
-1. Em Pessoas, abra uma pessoa física trazida do UAU e edite o telefone. Cadastre também uma
-   pessoa física nova, com dados bancários.
-2. Em Pessoas, filtre o tipo "Pessoas jurídicas", abra uma PJ e defina a pessoa física responsável.
-3. Em Equipes, crie a equipe "Equipe de teste" e defina um gestor (um usuário com o perfil Gestor).
-4. Em Colaboradores, clique em "Novo colaborador": escolha a pessoa física, a PJ pela qual
+1. Em Pessoas, abra uma pessoa física trazida do UAU e edite o telefone.
+2. Clique em "Nova pessoa física" e busque, um de cada vez:
+   - o CPF de uma pessoa que existe no UAU e ainda não está no sistema;
+   - um CPF que não existe no UAU, e complete esse cadastro com dados bancários;
+   - o CPF de uma pessoa que já está no sistema.
+3. Em Pessoas, filtre o tipo "Pessoas jurídicas", abra uma PJ e defina a pessoa física responsável.
+4. Em Equipes, crie a equipe "Equipe de teste" e defina um gestor (um usuário com o perfil Gestor).
+5. Em Colaboradores, clique em "Novo colaborador": escolha a pessoa física, a PJ pela qual
    ela presta serviço (o formulário sugere as PJs da carga da planilha), a empresa e a obra.
-5. No detalhe do colaborador, aba Equipes, inclua-o na "Equipe de teste" a partir de hoje.
-6. Entre com o Gestor da equipe e abra Colaboradores.
+6. No detalhe do colaborador, aba Equipes, inclua-o na "Equipe de teste" a partir de hoje.
+7. Entre com o Gestor da equipe e abra Colaboradores.
 
 **Esperado:**
+- o cadastro novo começa pela busca do CPF, antes de qualquer outro campo:
+  - a pessoa que existe no UAU é trazida e salva no sistema, e abre a edição para completar;
+  - o CPF que não existe no UAU abre o cadastro em branco, com o CPF preenchido;
+  - o CPF que já está no sistema abre a pessoa existente, sem duplicar;
 - as alterações aparecem no histórico da pessoa e do colaborador;
 - o colaborador nasce em "pré-admissão" (a admissão completa, com contrato, chega na Entrega 3);
 - a obra só lista as obras da empresa escolhida;
@@ -176,8 +183,8 @@ Para não ser anotado como defeito:
 - **Sem aviso instantâneo do UAU.** O UAU da ABL PRIME não avisa o sistema quando algo muda
   (não oferece webhook). Por isso há a sincronização diária às 05:00 e o botão "Sincronizar agora".
 - **A obra faz o papel de centro de custo.**
-- **A busca de uma pessoa nova direto no UAU, pelo CPF/CNPJ, e a consulta do CNPJ na Receita
-  chegam na Entrega 2.** Nesta entrega, a pessoa entra pela planilha ou é digitada no cadastro.
+- **A consulta do CNPJ na Receita chega na Entrega 2.** A busca da pessoa no UAU pelo CPF/CNPJ
+  já está nesta entrega (critério 7).
 - **Empresas e obras são só de consulta**: vêm do UAU.
 - **Chegam na Entrega 2:** cargos e remuneração (o cargo do colaborador é opcional até lá),
   documentos com validade e qualificações.
