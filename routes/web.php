@@ -283,6 +283,7 @@ Route::group(['middleware' => 'auth'], function () {
         Route::get('/enviar/{fechamento}', [$c, 'enviarForm'])->whereNumber('fechamento')->name('nota.enviar.form')->middleware('permission:nota-enviar');
         Route::post('/enviar/{fechamento}', [$c, 'enviar'])->whereNumber('fechamento')->name('nota.enviar')->middleware('permission:nota-enviar');
         Route::get('/{id}', [$c, 'show'])->whereNumber('id')->name('nota.show')->middleware('permission:nota-list');
+        Route::post('/titulos/{id}/enviar', [App\Http\Controllers\Notas\TituloPagarController::class, 'enviar'])->whereNumber('id')->name('titulo-pagar.enviar')->middleware('permission:nota-decidir');
         Route::get('/{id}/arquivo/{tipo}', [$c, 'arquivo'])->whereNumber('id')->whereIn('tipo', ['pdf', 'xml'])->name('nota.arquivo')->middleware('permission:nota-list');
         Route::get('/{id}/decidir', [$c, 'decidirForm'])->whereNumber('id')->name('nota.decidir.form')->middleware('permission:nota-decidir');
         Route::post('/{id}/decidir', [$c, 'decidir'])->whereNumber('id')->name('nota.decidir')->middleware('permission:nota-decidir');
@@ -369,6 +370,12 @@ Route::group(['middleware' => 'auth'], function () {
         Route::get('/', [App\Http\Controllers\Integracoes\IntegracaoController::class, 'index'])->name('integracao.index');
         Route::get('/{id}', [App\Http\Controllers\Integracoes\IntegracaoController::class, 'show'])
             ->whereNumber('id')->name('integracao.show');
+    });
+    Route::group(['prefix' => 'integracoes/de-para', 'middleware' => 'permission:uau-depara-editar'], function(){
+        $c = App\Http\Controllers\Integracoes\UauDeparaController::class;
+        Route::get('/', [$c, 'index'])->name('uau-depara.index');
+        Route::post('/', [$c, 'store'])->name('uau-depara.store');
+        Route::delete('/{id}', [$c, 'destroy'])->whereNumber('id')->name('uau-depara.destroy');
     });
     Route::post('/integracoes/sincronizar', [App\Http\Controllers\Integracoes\IntegracaoController::class, 'sincronizar'])
         ->name('integracao.sincronizar')->middleware('permission:integracao-sincronizar');

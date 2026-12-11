@@ -119,6 +119,7 @@ class PermissionSeeder extends Seeder
             ['name' => 'integracao-list', 'display_name' => 'Ver monitoramento das integrações', 'module' => 'Integrações'],
             ['name' => 'integracao-sincronizar', 'display_name' => 'Sincronizar agora', 'module' => 'Integrações'],
             ['name' => 'integracao-reenviar', 'display_name' => 'Reprocessar falha de integração', 'module' => 'Integrações'],
+            ['name' => 'uau-depara-editar', 'display_name' => 'Editar o de-para do UAU', 'description' => 'Mantém os códigos do UAU usados no título a pagar (insumo, unidade, CAP e categoria)', 'module' => 'Integrações'],
 
             ['name' => 'auditoria-list', 'display_name' => 'Ver auditoria', 'module' => 'Configurações'],
             ['name' => 'horizon-acessar', 'display_name' => 'Acessar painel de filas (Horizon)', 'module' => 'Configurações'],

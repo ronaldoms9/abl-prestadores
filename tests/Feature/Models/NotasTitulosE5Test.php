@@ -23,12 +23,12 @@ class NotasTitulosE5Test extends TestCase
         NotaRetencao::factory()->create(['nota_fiscal_id' => $nota->id, 'tributo' => TributoNota::Irrf, 'valor' => 100]);
         $titulo = TituloPagar::factory()->create(['nota_fiscal_id' => $nota->id]);
 
-        $nota = $nota->fresh(['fechamento', 'colaborador', 'competencia', 'retencoes', 'titulo']);
+        $nota = $nota->fresh(['fechamento', 'colaborador', 'competencia', 'retencoes', 'titulos']);
 
         $this->assertSame($nota->fechamento->colaborador_id, $nota->colaborador_id);
         $this->assertSame($nota->fechamento->competencia_id, $nota->competencia_id);
         $this->assertSame(TributoNota::Irrf, $nota->retencoes->first()->tributo);
-        $this->assertSame($titulo->id, $nota->titulo->id);
+        $this->assertSame([$titulo->id], $nota->titulos->pluck('id')->all());
         $this->assertSame(StatusTituloPagar::Pendente, $titulo->status);
         $this->assertSame('5300.00', $nota->valor_bruto);
         $this->assertSame($nota->fechamento_id, $titulo->fechamento_id);

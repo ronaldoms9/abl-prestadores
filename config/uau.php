@@ -27,6 +27,21 @@ return [
     // usrcad_pes/usralt_pes do GravarPessoa: usuário do UAU que fica como autor do cadastro.
     'usuario_cadastro' => env('UAU_USUARIO_CADASTRO', env('UAU_LOGIN')),
 
+    // Título de contas a pagar no UAU (E5 fatia 6). Como gravar_pessoas: só vale
+    // para o cliente real e fica desligado até a P36.
+    'enviar_titulos' => (bool) env('UAU_ENVIAR_TITULOS', false),
+
+    'titulo' => [
+        // P27 (provisório): "obra" = um título por obra do rateio; "unico" = um
+        // título na obra principal do colaborador.
+        'agrupamento' => env('UAU_TITULO_AGRUPAMENTO', 'obra'),
+        // P34 (provisório): dia do mês seguinte à competência.
+        'dia_vencimento' => (int) env('UAU_TITULO_DIA_VENCIMENTO', 5),
+        // "liquido" ou "bruto": se o UAU gera os impostos do serviço sozinho,
+        // enviar o líquido desconta duas vezes (pergunta na P36).
+        'valor' => env('UAU_TITULO_VALOR', 'liquido'),
+    ],
+
     // Prefixo do header Authorization antes do token. O UAU aceita o token puro
     // (confirmado na integração do SGTR); "Bearer " fica disponível sem mudar código.
     'authorization_prefixo' => env('UAU_AUTHORIZATION_PREFIXO', ''),

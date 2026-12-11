@@ -6,6 +6,7 @@ use App\Enums\StatusIntegracao;
 use App\Integrations\Uau\Data\EmpresaUau;
 use App\Integrations\Uau\Data\ObraUau;
 use App\Integrations\Uau\Data\PessoaUau;
+use App\Integrations\Uau\Data\ProcessoUau;
 use App\Integrations\Uau\Exceptions\UauConfiguracaoInvalida;
 use App\Integrations\Uau\Exceptions\UauException;
 use App\Integrations\Uau\Exceptions\UauIndisponivel;
@@ -13,6 +14,7 @@ use App\Integrations\Uau\Exceptions\UauRejeitou;
 use App\Models\IntegracaoLog;
 use App\Support\Documento;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\ConnectionException;
@@ -91,6 +93,30 @@ class UauClient implements UauGateway
     public function gravarPessoa(array $corpo): int
     {
         return $this->chamar(OperacaoUau::GravarPessoa, 'Pessoas/GravarPessoa', $corpo, ResultadoGravacao::codigo(...));
+    }
+
+    public function gerarProcessoPagamento(array $corpo): ProcessoUau
+    {
+        return $this->chamar(OperacaoUau::GerarProcessoPagamento, 'ProcessoPagamento/GerarProcesso', $corpo,
+            fn ($json) => ProcessoUau::fromArray(RespostaUau::objeto($json)
+                ?? throw new InvalidArgumentException('era esperado o processo de pagamento gerado')));
+    }
+
+    public function processosPagamento(int $empresa, string $obra, CarbonInterface $de, CarbonInterface $ate): array
+    {
+        return $this->chamar(
+            OperacaoUau::ConsultarProcessos,
+            'ProcessoPagamento/ConsultarProcessos',
+            ['EmpresaObraPeriodo' => [
+                'EmpresaObra' => [['Empresa' => $empresa, 'Obra' => $obra]],
+                'PeriodoInicial' => $de->format('Y-m-d\\T00:00:00'),
+                'PeriodoFinal' => $ate->format('Y-m-d\\T23:59:59'),
+            ]],
+            fn ($json) => is_array($json) ? array_map(ProcessoUau::fromArray(...), RespostaUau::linhas($json))
+                : throw new InvalidArgumentException('era esperada uma lista de processos'),
+            naoEncontrada: fn (Response $resposta, $json) => $resposta->status() === 400
+                && preg_match($this->config['padrao_nao_encontrada'], RespostaUau::mensagem($json) ?? '') === 1,
+        ) ?? [];
     }
 
     public function versao(): string

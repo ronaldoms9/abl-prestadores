@@ -6,7 +6,7 @@ use App\Models\NotaFiscal;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-/** A nota foi aprovada pelo financeiro. A fatia 6 da E5 (título no UAU) passa a ouvir este evento. */
+/** A nota foi aprovada pelo financeiro. GerarTituloAoAprovarNota cria o título a pagar (E5 fatia 6). */
 class NotaAprovada
 {
     use Dispatchable, SerializesModels;

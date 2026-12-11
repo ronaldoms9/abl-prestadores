@@ -23,4 +23,47 @@
     </dl>
     @if ($nota->pdf_path)<a class="btn btn-outline-secondary btn-sm" href="{{ route('nota.arquivo', [$nota->id, 'pdf']) }}">Baixar PDF</a>@endif
     @if ($nota->xml_path)<a class="btn btn-outline-secondary btn-sm" href="{{ route('nota.arquivo', [$nota->id, 'xml']) }}">Baixar XML</a>@endif
+
+    @if ($nota->titulos->isNotEmpty())
+        <h6 class="mt-3">Títulos a pagar no UAU</h6>
+        @unless (\App\Actions\Titulos\EnviarTituloPagar::habilitado())
+            <p class="text-muted small mb-1">O envio de títulos ao UAU está desligado; os títulos ficam pendentes até ele ser ligado.</p>
+        @endunless
+        <div class="table-responsive">
+            <table class="table table-sm small mb-0">
+                <thead><tr><th>Obra</th><th>Valor</th><th>Vencimento</th><th>Situação</th><th>Processo</th><th></th></tr></thead>
+                <tbody>
+                @foreach ($nota->titulos as $t)
+                    <tr>
+                        <td>{{ $t->obra ? $t->obra->uau_codigo.' · '.$t->obra->descricao : '—' }}</td>
+                        <td>{{ $fmt($t->valor) }}</td>
+                        <td>{{ $t->vencimento->format('d/m/Y') }}</td>
+                        <td><span class="badge text-bg-{{ $t->status->cor() }}">{{ $t->status->rotulo() }}</span></td>
+                        <td>{{ $t->uau_processo ?? '—' }}</td>
+                        <td class="text-end">
+                            @permission('nota-decidir')
+                                @if ($t->status->aguardaEnvio() && \App\Actions\Titulos\EnviarTituloPagar::habilitado())
+                                    <button type="button" class="btn btn-outline-primary btn-sm py-0" data-enviar-titulo="{{ route('titulo-pagar.enviar', $t->id) }}">Reenviar ao UAU</button>
+                                @endif
+                            @endpermission
+                        </td>
+                    </tr>
+                    @if ($t->uau_erro)
+                        <tr><td colspan="6" class="text-danger border-0 pt-0">{{ $t->uau_erro }}</td></tr>
+                    @endif
+                @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
 @endsection
+
+@push('scripts')
+<script>
+    document.querySelectorAll('[data-enviar-titulo]').forEach((b) => b.addEventListener('click', () => {
+        axios.post(b.dataset.enviarTitulo, {})
+            .then((r) => { showNotify('Sucesso', r.data.message); requestIntoModal(@json(route('nota.show', $nota->id))); })
+            .catch((e) => showNotify('Atenção', e.response?.data?.message || 'Ocorreu um erro, informe à administração.', 'error'));
+    }));
+</script>
+@endpush

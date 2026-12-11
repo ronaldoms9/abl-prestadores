@@ -18,6 +18,8 @@ use App\Models\PessoaJuridica;
 use App\Models\QualificacaoTipo;
 use App\Models\Reajuste;
 use App\Models\Sincronizacao;
+use App\Models\TituloPagar;
+use App\Models\UauMapeamento;
 use App\Models\User;
 use App\Role;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -60,6 +62,9 @@ class Auditoria
         'pessoa-dados-bancarios-alterados' => 'Dados bancários alterados',
         'pessoa-uau-reenviada' => 'Envio ao UAU refeito',
         'pessoa-uau-conflito-resolvido' => 'Conflito com o UAU resolvido',
+        'titulo-uau-reenviado' => 'Título a pagar reenviado ao UAU',
+        'uau-depara-incluido' => 'De-para do UAU incluído',
+        'uau-depara-excluido' => 'De-para do UAU excluído',
         'colaborador-criado' => 'Colaborador criado',
         'colaborador-alterado' => 'Colaborador alterado',
         'colaborador-excluido' => 'Colaborador excluído',
@@ -167,6 +172,8 @@ class Auditoria
         ImportacaoPessoa::class => ['Carga de planilha', 'nome_original'],
         IntegracaoLog::class => ['Chamada ao UAU', 'operacao'],
         Sincronizacao::class => ['Sincronização', 'id'],
+        TituloPagar::class => ['Título a pagar', 'chave_idempotencia'],
+        UauMapeamento::class => ['De-para do UAU', 'tipo'],
     ];
 
     /** Campo auditado => rótulo. */

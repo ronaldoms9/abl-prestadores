@@ -114,6 +114,7 @@ class AppServiceProvider extends ServiceProvider
             'nota-fiscal' => \App\Models\NotaFiscal::class,
             'nota-retencao' => \App\Models\NotaRetencao::class,
             'titulo-pagar' => \App\Models\TituloPagar::class,
+            'uau-mapeamento' => \App\Models\UauMapeamento::class,
             'importacao-pessoa' => ImportacaoPessoa::class,
             'sincronizacao' => Sincronizacao::class,
             'integracao-log' => IntegracaoLog::class,

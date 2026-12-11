@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /** Nota fiscal (NFS-e) de um colaborador PJ para um fechamento. Valores em reais; CNPJs só com dígitos. */
@@ -82,9 +81,10 @@ class NotaFiscal extends Model
         return $this->hasMany(NotaRetencao::class, 'nota_fiscal_id');
     }
 
-    public function titulo(): HasOne
+    /** Um título por obra do rateio (E5 fatia 6, D6.3). */
+    public function titulos(): HasMany
     {
-        return $this->hasOne(TituloPagar::class, 'nota_fiscal_id');
+        return $this->hasMany(TituloPagar::class, 'nota_fiscal_id');
     }
 
     public function enviadaPor(): BelongsTo

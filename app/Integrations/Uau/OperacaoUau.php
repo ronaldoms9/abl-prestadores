@@ -13,6 +13,8 @@ enum OperacaoUau: string
     case ObrasAtivas = 'obras-ativas';
     case PessoaPorDocumento = 'pessoa-por-documento';
     case GravarPessoa = 'gravar-pessoa';
+    case GerarProcessoPagamento = 'gerar-processo-pagamento';
+    case ConsultarProcessos = 'consultar-processos';
 
     public function rotulo(): string
     {
@@ -23,12 +25,14 @@ enum OperacaoUau: string
             self::ObrasAtivas => 'Obras ativas',
             self::PessoaPorDocumento => 'Pessoa por CPF/CNPJ',
             self::GravarPessoa => 'Gravar pessoa',
+            self::GerarProcessoPagamento => 'Gerar título a pagar',
+            self::ConsultarProcessos => 'Consultar títulos a pagar',
         };
     }
 
     /** Saída: o sistema grava no UAU. Entrada: lê do UAU (inclui autenticar e versão). */
     public function direcao(): DirecaoIntegracao
     {
-        return $this === self::GravarPessoa ? DirecaoIntegracao::Saida : DirecaoIntegracao::Entrada;
+        return in_array($this, [self::GravarPessoa, self::GerarProcessoPagamento], true) ? DirecaoIntegracao::Saida : DirecaoIntegracao::Entrada;
     }
 }

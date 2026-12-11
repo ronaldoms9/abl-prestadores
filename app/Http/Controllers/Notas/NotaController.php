@@ -62,7 +62,7 @@ class NotaController extends Controller
 
     public function show($id)
     {
-        return view('notas.show', ['nota' => NotaFiscal::query()->with(['colaborador.pessoaFisica', 'competencia', 'retencoes', 'enviadaPor', 'decididoPor'])->findOrFail($id)]);
+        return view('notas.show', ['nota' => NotaFiscal::query()->with(['colaborador.pessoaFisica', 'competencia', 'retencoes', 'enviadaPor', 'decididoPor', 'titulos.obra'])->findOrFail($id)]);
     }
 
     public function enviarForm($fechamento)
