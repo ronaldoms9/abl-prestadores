@@ -2,7 +2,6 @@
 
 namespace App\Integrations\Uau;
 
-use App\Enums\DirecaoIntegracao;
 use App\Enums\StatusIntegracao;
 use App\Models\IntegracaoLog;
 use Carbon\CarbonImmutable;
@@ -43,7 +42,7 @@ class RegistroIntegracao
     ): ?IntegracaoLog {
         try {
             return IntegracaoLog::create([
-                'direcao' => DirecaoIntegracao::Entrada,
+                'direcao' => $operacao->direcao(),
                 'entidade_type' => $contexto->entidade?->getMorphClass(),
                 'entidade_id' => $contexto->entidade?->getKey(),
                 'operacao' => $operacao->value,

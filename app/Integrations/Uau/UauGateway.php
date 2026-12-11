@@ -34,6 +34,14 @@ interface UauGateway
      */
     public function documentosAlteradosDesde(CarbonInterface $desde): array;
 
+    /**
+     * Inclui (cod_pes = 0) ou altera a pessoa com o corpo de Pessoas/GravarPessoa
+     * (Mappers\PessoaUauPayload). Devolve o código da pessoa no UAU.
+     *
+     * @param  array<string, mixed>  $corpo
+     */
+    public function gravarPessoa(array $corpo): int;
+
     /** Versão do web service do UAU; usada pelo uau:ping para validar as credenciais. */
     public function versao(): string;
 

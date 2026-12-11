@@ -2,6 +2,8 @@
 
 namespace App\Integrations\Uau;
 
+use App\Enums\DirecaoIntegracao;
+
 /** Operações feitas no UAU, gravadas em integracao_logs.operacao. */
 enum OperacaoUau: string
 {
@@ -11,6 +13,7 @@ enum OperacaoUau: string
     case ObrasAtivas = 'obras-ativas';
     case PessoaPorDocumento = 'pessoa-por-documento';
     case PessoasAlteradas = 'pessoas-alteradas';
+    case GravarPessoa = 'gravar-pessoa';
 
     public function rotulo(): string
     {
@@ -21,6 +24,13 @@ enum OperacaoUau: string
             self::ObrasAtivas => 'Obras ativas',
             self::PessoaPorDocumento => 'Pessoa por CPF/CNPJ',
             self::PessoasAlteradas => 'Pessoas alteradas',
+            self::GravarPessoa => 'Gravar pessoa',
         };
+    }
+
+    /** Saída: o sistema grava no UAU. Entrada: lê do UAU (inclui autenticar e versão). */
+    public function direcao(): DirecaoIntegracao
+    {
+        return $this === self::GravarPessoa ? DirecaoIntegracao::Saida : DirecaoIntegracao::Entrada;
     }
 }

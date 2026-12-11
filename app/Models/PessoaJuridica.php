@@ -6,6 +6,8 @@ use App\Casts\AsEndereco;
 use App\Casts\SomenteDigitos;
 use App\Models\Concerns\Ativavel;
 use App\Models\Concerns\Auditavel;
+use App\Models\Concerns\EnviaAoUau;
+use App\Integrations\Uau\Data\TipoPessoaUau;
 use App\Models\Concerns\RegistraAutoria;
 use App\Support\Documento;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,7 +20,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PessoaJuridica extends Model
 {
-    use Ativavel, Auditavel, HasFactory, RegistraAutoria, SoftDeletes;
+    use Ativavel, Auditavel, EnviaAoUau, HasFactory, RegistraAutoria, SoftDeletes;
 
     protected $table = 'pessoas_juridicas';
 
@@ -95,6 +97,21 @@ class PessoaJuridica extends Model
     public function getCnpjFormatadoAttribute(): ?string
     {
         return Documento::formatar($this->cnpj);
+    }
+
+    public function tipoUau(): TipoPessoaUau
+    {
+        return TipoPessoaUau::Juridica;
+    }
+
+    public function documentoUau(): string
+    {
+        return (string) $this->cnpj;
+    }
+
+    public function nomeUau(): string
+    {
+        return (string) $this->razao_social;
     }
 
     protected function prefixoAuditoria(): string

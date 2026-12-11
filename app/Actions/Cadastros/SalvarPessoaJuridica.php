@@ -6,6 +6,9 @@ use App\Models\PessoaFisica;
 use App\Models\PessoaJuridica;
 use App\Support\Auditoria;
 use App\Support\Endereco;
+use App\Enums\EnvioUau;
+use App\Integrations\Uau\Jobs\EnviarPessoaUauJob;
+use App\Integrations\Uau\Mappers\RetratoPessoa;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -27,6 +30,7 @@ class SalvarPessoaJuridica
     {
         return DB::transaction(function () use ($pessoa, $dados) {
             $pessoa ??= new PessoaJuridica;
+            $antes = $pessoa->exists ? RetratoPessoa::deModel($pessoa) : null;
 
             $pessoa->fill([
                 'cnpj' => $dados['cnpj'],
@@ -40,6 +44,8 @@ class SalvarPessoaJuridica
                 'endereco' => Endereco::fromArray($dados['endereco'] ?? []),
                 'ativo' => $dados['ativo'] ?? $pessoa->ativo ?? true,
             ])->save();
+
+            $this->enviarAoUau($pessoa, $antes);
 
             $this->definirResponsavel($pessoa, PessoaFisica::findOrFail($dados['responsavel_id']));
             $this->bancos->executar($pessoa, $dados['bancos'] ?? [], $dados['principal'] ?? null);
@@ -62,5 +68,21 @@ class SalvarPessoaJuridica
             'antes' => $atual?->pessoaFisica?->nome,
             'depois' => $responsavel->nome,
         ]);
+    }
+
+    /**
+     * Pessoa nova ou com campo que vai ao UAU alterado: fica pendente e entra na
+     * fila depois do commit (E2 fatia 4, D4.3). Dados bancários, responsável e
+     * regime tributário não vão ao UAU e não disparam envio.
+     */
+    private function enviarAoUau(PessoaJuridica $pessoa, ?array $antes): void
+    {
+        // Comparação exata: corrigir só maiúsculas do nome também vai ao UAU.
+        if ($antes !== null && $antes == RetratoPessoa::deModel($pessoa) && ! $pessoa->wasChanged('cnpj')) {
+            return;
+        }
+
+        $pessoa->forceFill(['uau_envio' => EnvioUau::Pendente, 'uau_envio_erro' => null])->saveQuietly();
+        EnviarPessoaUauJob::dispatch($pessoa->getMorphClass(), $pessoa->id);
     }
 }
