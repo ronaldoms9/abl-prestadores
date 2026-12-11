@@ -1,0 +1,194 @@
+<?php
+
+namespace App\Actions\Uau;
+
+use App\Enums\EnvioUau;
+use App\Integrations\Uau\Data\PessoaUau;
+use App\Integrations\Uau\Exceptions\UauRejeitou;
+use App\Integrations\Uau\Mappers\PessoaUauPayload;
+use App\Integrations\Uau\Mappers\RetratoPessoa;
+use App\Integrations\Uau\UauGateway;
+use App\Models\PessoaFisica;
+use App\Models\PessoaJuridica;
+
+/**
+ * Grava uma PF ou PJ no UAU (E2 fatia 4, D4.5). Chamada só pelo EnviarPessoaUauJob.
+ *
+ * Sempre consulta antes de gravar: é o que evita incluir a mesma pessoa duas
+ * vezes quando uma inclusão dá timeout depois de gravar, e o que detecta uma
+ * mudança feita no UAU (conflito). Roda fora de transação, para o rollback não
+ * apagar o log das chamadas.
+ */
+class EnviarPessoa
+{
+    /**
+     * O gateway é pedido só depois de conferir a chave: com o cliente real e a
+     * gravação desligada, nem a configuração do UAU precisa estar completa.
+     *
+     * @param  (\Closure(): UauGateway)|null  $uau
+     */
+    public function __construct(private readonly ?\Closure $uau = null)
+    {
+    }
+
+    private function gateway(): UauGateway
+    {
+        return $this->uau !== null ? ($this->uau)() : app(UauGateway::class);
+    }
+
+    /** O cliente real só grava com UAU_GRAVAR_PESSOAS ligada; o simulado, sempre (D4.1). */
+    public static function habilitada(): bool
+    {
+        return (bool) config('uau.fake') || (bool) config('uau.gravar_pessoas');
+    }
+
+    /** Marca a pessoa para envio, depois de uma alteração local. */
+    public static function marcarPendente(PessoaFisica|PessoaJuridica $pessoa): void
+    {
+        $pessoa->forceFill(['uau_envio' => EnvioUau::Pendente, 'uau_envio_erro' => null])->saveQuietly();
+    }
+
+    public static function marcarErro(PessoaFisica|PessoaJuridica $pessoa, string $mensagem): void
+    {
+        $pessoa->forceFill(['uau_envio' => EnvioUau::Erro, 'uau_envio_erro' => $mensagem])->saveQuietly();
+    }
+
+    /**
+     * @throws UauRejeitou O UAU recusou a gravação ou devolveu outra pessoa.
+     * @throws \App\Integrations\Uau\Exceptions\UauIndisponivel
+     */
+    public function executar(PessoaFisica|PessoaJuridica $pessoa, int $tentativa = 1): EnvioUau
+    {
+        if ($pessoa->trashed()) {
+            return $pessoa->uau_envio ?? EnvioUau::Pendente;
+        }
+
+        if (! self::habilitada()) {
+            self::marcarPendente($pessoa);
+
+            return EnvioUau::Pendente;
+        }
+
+        $uau = $this->gateway()->comContexto(
+            entidade: $pessoa,
+            chaveIdempotencia: 'pessoa:'.$pessoa->getMorphClass().':'.$pessoa->getKey().':'.$pessoa->updated_at?->timestamp,
+            tentativa: $tentativa,
+        );
+        $documento = $pessoa->documentoUau();
+        $local = RetratoPessoa::deModel($pessoa);
+        $remota = $uau->pessoaPorDocumento($documento);
+
+        if ($remota === null) {
+            if ($pessoa->uau_codigo !== null) {
+                return $this->erro($pessoa, "O UAU não encontra mais esta pessoa pelo CPF/CNPJ (código {$pessoa->uau_codigo} no sistema). "
+                    .'Confira no UAU antes de enviar de novo.');
+            }
+
+            $codigo = $uau->gravarPessoa(PessoaUauPayload::corpo($pessoa, null, self::usuario()));
+
+            // O código fica gravado antes da releitura: se ela falhar, a nova tentativa altera em vez de incluir.
+            $pessoa->forceFill(['uau_codigo' => $codigo, 'uau_retrato' => $local])->saveQuietly();
+
+            return $this->confirmar($pessoa, $uau, $local);
+        }
+
+        if ($remota->documento !== $documento) {
+            throw new UauRejeitou('O UAU devolveu a resposta de outra pessoa.');
+        }
+
+        $retratoUau = RetratoPessoa::deUau($remota);
+
+        if ($pessoa->uau_codigo !== null && (int) $pessoa->uau_codigo !== $remota->codigo) {
+            return $this->erro($pessoa, "O UAU tem este CPF/CNPJ com o código {$remota->codigo}, e o sistema guarda o código {$pessoa->uau_codigo}.");
+        }
+
+        if ($pessoa->uau_codigo === null) {
+            return $this->conflito($pessoa, $remota, $local, $retratoUau,
+                'A pessoa já existe no UAU. Escolha qual cadastro vale antes de gravar.');
+        }
+
+        if ($this->mudouNoUau($pessoa, $remota, $retratoUau)) {
+            return $this->conflito($pessoa, $remota, $local, $retratoUau,
+                'A pessoa foi alterada no UAU depois da última sincronização.');
+        }
+
+        if (RetratoPessoa::diferencas($local, $retratoUau) === []) {
+            return $this->sincronizada($pessoa, $retratoUau, $remota);
+        }
+
+        $uau->gravarPessoa(PessoaUauPayload::corpo($pessoa, $remota->codigo, self::usuario()));
+        $pessoa->forceFill(['uau_retrato' => $local])->saveQuietly();
+
+        return $this->confirmar($pessoa, $uau, $local);
+    }
+
+    /**
+     * Relê a pessoa depois de gravar: o retrato passa a ser o que o UAU guardou,
+     * com a formatação dele, para a próxima alteração não ver um falso conflito.
+     */
+    private function confirmar(PessoaFisica|PessoaJuridica $pessoa, UauGateway $uau, array $local): EnvioUau
+    {
+        $gravada = $uau->pessoaPorDocumento($pessoa->documentoUau());
+
+        return $this->sincronizada($pessoa, $gravada === null ? $local : RetratoPessoa::deUau($gravada), $gravada);
+    }
+
+    /**
+     * O UAU mudou desde a última sincronização (D4.6): pelo retrato; sem ele,
+     * pela data de alteração; sem as duas, não há como saber e o envio segue.
+     */
+    private function mudouNoUau(PessoaFisica|PessoaJuridica $pessoa, PessoaUau $remota, array $retratoUau): bool
+    {
+        if ($pessoa->uau_retrato !== null) {
+            return RetratoPessoa::diferencas($pessoa->uau_retrato, $retratoUau) !== [];
+        }
+
+        return $remota->alteradaEm !== null
+            && $pessoa->uau_alterado_em !== null
+            && $remota->alteradaEm->gt($pessoa->uau_alterado_em);
+    }
+
+    private function sincronizada(PessoaFisica|PessoaJuridica $pessoa, array $retrato, ?PessoaUau $remota): EnvioUau
+    {
+        $pessoa->forceFill([
+            'uau_envio' => EnvioUau::Sincronizada,
+            'uau_envio_erro' => null,
+            'uau_conflito' => null,
+            'uau_retrato' => $retrato,
+            'uau_alterado_em' => $remota?->alteradaEm ?? $pessoa->uau_alterado_em,
+            'sincronizado_em' => now(),
+        ])->saveQuietly();
+
+        return EnvioUau::Sincronizada;
+    }
+
+    private function conflito(PessoaFisica|PessoaJuridica $pessoa, PessoaUau $remota, array $local, array $retratoUau, string $motivo): EnvioUau
+    {
+        $pessoa->forceFill([
+            'uau_envio' => EnvioUau::Conflito,
+            'uau_envio_erro' => null,
+            'uau_conflito' => [
+                'motivo' => $motivo,
+                'codigo' => $remota->codigo,
+                'campos' => RetratoPessoa::diferencas($local, $retratoUau),
+                'sistema' => $local,
+                'uau' => $retratoUau,
+                'detectado_em' => now()->toIso8601String(),
+            ],
+        ])->saveQuietly();
+
+        return EnvioUau::Conflito;
+    }
+
+    private function erro(PessoaFisica|PessoaJuridica $pessoa, string $mensagem): EnvioUau
+    {
+        self::marcarErro($pessoa, $mensagem);
+
+        return EnvioUau::Erro;
+    }
+
+    private static function usuario(): string
+    {
+        return (string) (config('uau.usuario_cadastro') ?: config('uau.login') ?: 'abl-prestadores');
+    }
+}

@@ -58,6 +58,8 @@ class Auditoria
         'pessoa-juridica-excluido' => 'Pessoa jurídica excluída',
         'pessoa-juridica-responsavel-alterado' => 'Responsável da pessoa jurídica alterado',
         'pessoa-dados-bancarios-alterados' => 'Dados bancários alterados',
+        'pessoa-uau-reenviada' => 'Envio ao UAU refeito',
+        'pessoa-uau-conflito-resolvido' => 'Conflito com o UAU resolvido',
         'colaborador-criado' => 'Colaborador criado',
         'colaborador-alterado' => 'Colaborador alterado',
         'colaborador-excluido' => 'Colaborador excluído',

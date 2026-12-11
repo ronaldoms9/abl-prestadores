@@ -42,7 +42,9 @@ class PessoaJuridicaController extends Controller
             'titulo' => 'Pessoas jurídicas',
             'placeholder' => 'Razão social, nome fantasia ou CNPJ',
             'html' => $html,
-            'aviso' => 'Pessoas vindas do UAU se atualizam na sincronização diária; as cadastradas aqui ficam só neste sistema até a gravação no UAU ser ligada.',
+            'aviso' => \App\Actions\Uau\EnviarPessoa::habilitada()
+                ? 'Pessoas vindas do UAU se atualizam na sincronização diária; as cadastradas ou alteradas aqui são gravadas no UAU pela fila.'
+                : 'Pessoas vindas do UAU se atualizam na sincronização diária; as cadastradas aqui ficam só neste sistema até a gravação no UAU ser ligada.',
             'novo' => auth()->user()->can('pessoa-create') ? ['rota' => route('busca-uau.form', 'pessoa-juridica'), 'rotulo' => 'Nova pessoa jurídica'] : null,
         ]);
     }

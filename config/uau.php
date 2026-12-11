@@ -19,6 +19,14 @@ return [
     'token_ttl' => (int) env('UAU_TOKEN_TTL', 1800),
     'fake' => (bool) env('UAU_FAKE', true),
 
+    // Gravação de PF e PJ no UAU (E2 fatia 4, D4.1). Só vale para o cliente real:
+    // com o simulado, a gravação sempre roda. Ligar depois da P36 (base de
+    // homologação, permissão de gravar e campos obrigatórios confirmados).
+    'gravar_pessoas' => (bool) env('UAU_GRAVAR_PESSOAS', false),
+
+    // usrcad_pes/usralt_pes do GravarPessoa: usuário do UAU que fica como autor do cadastro.
+    'usuario_cadastro' => env('UAU_USUARIO_CADASTRO', env('UAU_LOGIN')),
+
     // Prefixo do header Authorization antes do token. O UAU aceita o token puro
     // (confirmado na integração do SGTR); "Bearer " fica disponível sem mudar código.
     'authorization_prefixo' => env('UAU_AUTHORIZATION_PREFIXO', ''),
@@ -35,6 +43,7 @@ return [
     'campos_ocultos' => [
         'senha', 'senhauauweb', 'loguinuauweb', 'dadosbancarios',
         'token', 'authorization', 'x-integration-authorization',
+        'senha_pes', 'login_pes',
     ],
 
     // Dados de exemplo do FakeUauClient (fictícios; ver o README da pasta).

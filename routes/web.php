@@ -88,6 +88,13 @@ Route::group(['middleware' => 'auth'], function () {
         Route::post('/{cadastro}', [$c, 'iniciar'])->whereIn('cadastro', ['pessoa-fisica', 'pessoa-juridica'])->name('busca-uau.iniciar');
     });
 
+    /** Envio de PF e PJ ao UAU (E2 fatia 4): enviar de novo e resolver conflito. */
+    Route::group(['prefix' => 'pessoas/uau', 'middleware' => 'permission:pessoa-edit'], function(){
+        $c = App\Http\Controllers\Cadastros\PessoaUauController::class;
+        Route::post('/{cadastro}/{id}/enviar', [$c, 'enviar'])->whereIn('cadastro', ['pessoa-fisica', 'pessoa-juridica'])->whereNumber('id')->name('pessoa-uau.enviar');
+        Route::post('/{cadastro}/{id}/conflito', [$c, 'conflito'])->whereIn('cadastro', ['pessoa-fisica', 'pessoa-juridica'])->whereNumber('id')->name('pessoa-uau.conflito');
+    });
+
     Route::group(['prefix' => 'pessoas/juridicas', 'middleware' => 'permission:pessoa-list'], function(){
         Route::get('/', [App\Http\Controllers\Cadastros\PessoaJuridicaController::class, 'index'])->name('pessoa-juridica.index');
         Route::get('/{id}', [App\Http\Controllers\Cadastros\PessoaJuridicaController::class, 'show'])
