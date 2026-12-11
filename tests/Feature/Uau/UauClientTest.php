@@ -396,6 +396,51 @@ class UauClientTest extends TestCase
         $this->cliente()->gravarPessoa(['info_pes' => ['cod_pes' => 0]]);
     }
 
+    public function test_gerar_processo_posta_o_corpo_e_devolve_o_numero_com_log_de_saida(): void
+    {
+        $this->fakeUau(['ProcessoPagamento/GerarProcesso' => Http::response([
+            'Empresa' => 1, 'Obra' => 'OB01', 'NumeroProcesso' => 4321, 'CodigoFornecedor' => 77,
+            'Parcelas' => [['Numero' => 1, 'DataVencimento' => '2026-12-05T00:00:00', 'Valor' => 5300.0]],
+        ])]);
+
+        $processo = $this->cliente()->gerarProcessoPagamento(['Empresa' => 1, 'Obra' => 'OB01', 'CodigoFornecedor' => 77, 'Parametro' => (object) []]);
+
+        $this->assertSame(4321, $processo->numero);
+        $this->assertTrue($processo->correspondeA(77, 5300, \Carbon\CarbonImmutable::parse('2026-12-05')));
+        Http::assertSent(fn (Request $r) => $r->url() === self::BASE.'/ProcessoPagamento/GerarProcesso' && $r['Obra'] === 'OB01' && str_contains($r->body(), '"Parametro":{}'));
+        $log = IntegracaoLog::where('operacao', 'gerar-processo-pagamento')->sole();
+        $this->assertSame(\App\Enums\DirecaoIntegracao::Saida, $log->direcao);
+        $this->assertSame(StatusIntegracao::Sucesso, $log->status);
+    }
+
+    public function test_gerar_processo_com_400_e_recusa_e_com_500_e_indisponivel(): void
+    {
+        $this->fakeUau(['ProcessoPagamento/GerarProcesso' => Http::sequence()
+            ->push(['Mensagem' => 'Usuário sem acesso à obra.'], 400)
+            ->push(['Mensagem' => 'Erro interno.'], 500)]);
+
+        $this->assertInstanceOf(UauRejeitou::class, $this->capturar(fn () => $this->cliente()->gerarProcessoPagamento(['Empresa' => 1])));
+        $this->assertInstanceOf(\App\Integrations\Uau\Exceptions\UauIndisponivel::class, $this->capturar(fn () => $this->cliente()->gerarProcessoPagamento(['Empresa' => 1])));
+    }
+
+    public function test_consulta_de_processos_filtra_por_empresa_obra_e_periodo_e_nenhum_vira_lista_vazia(): void
+    {
+        $this->fakeUau(['ProcessoPagamento/ConsultarProcessos' => Http::sequence()
+            ->push([['Empresa' => 1, 'Obra' => 'OB01', 'NumeroProcesso' => 10, 'CodigoFornecedor' => 77, 'Parcelas' => []]])
+            ->push(['Mensagem' => 'Nenhum processo encontrado.'], 400)]);
+
+        $de = \Carbon\CarbonImmutable::parse('2026-12-01');
+        $ate = \Carbon\CarbonImmutable::parse('2026-12-11');
+        $lista = $this->cliente()->processosPagamento(1, 'OB01', $de, $ate);
+
+        $this->assertSame([10], array_map(fn ($p) => $p->numero, $lista));
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), 'ConsultarProcessos')
+            && $r['EmpresaObraPeriodo']['EmpresaObra'] === [['Empresa' => 1, 'Obra' => 'OB01']]
+            && $r['EmpresaObraPeriodo']['PeriodoInicial'] === '2026-12-01T00:00:00'
+            && $r['EmpresaObraPeriodo']['PeriodoFinal'] === '2026-12-11T23:59:59');
+        $this->assertSame([], $this->cliente()->processosPagamento(1, 'OB01', $de, $ate));
+    }
+
     private function cliente(): UauClient
     {
         return app(UauClient::class);

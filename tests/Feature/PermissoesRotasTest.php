@@ -177,6 +177,10 @@ class PermissoesRotasTest extends TestCase
             'integracao.show' => ['GET', 'integracao.show', [':integracao'], 'integracao-list', 200],
             'integracao.reprocessar' => ['POST', 'integracao.reprocessar', [':integracao'], 'integracao-reenviar', null],
             'integracao.sincronizar' => ['POST', 'integracao.sincronizar', [], 'integracao-sincronizar', null],
+            'uau-depara.index' => ['GET', 'uau-depara.index', [], 'uau-depara-editar', 200],
+            'uau-depara.store' => ['POST', 'uau-depara.store', [], 'uau-depara-editar', null],
+            'uau-depara.destroy' => ['DELETE', 'uau-depara.destroy', [':depara'], 'uau-depara-editar', null],
+            'titulo-pagar.enviar' => ['POST', 'titulo-pagar.enviar', [':titulo'], 'nota-decidir', 200],
 
             'horizon' => ['GET', '/horizon', [], 'horizon-acessar', 200],
         ];
@@ -250,6 +254,8 @@ class PermissoesRotasTest extends TestCase
             ':gestor' => EquipeGestor::factory()->create()->id,
             ':empresa' => Empresa::factory()->create()->id,
             ':obra' => Obra::factory()->create()->id,
+            ':depara' => \App\Models\UauMapeamento::create(['tipo' => 'titulo-insumo', 'chave_local' => '*', 'codigo_uau' => 'X'])->id,
+            ':titulo' => \App\Models\TituloPagar::factory()->create()->id,
             default => $valor,
         }, $parametros);
 

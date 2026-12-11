@@ -4,9 +4,11 @@ namespace App\Providers;
 
 use App\Events\BeneficiosDoColaboradorAlterados;
 use App\Events\CargoDoColaboradorAlterado;
+use App\Events\NotaAprovada;
 use App\Events\ReajusteAplicado;
 use App\Listeners\GerarAditivoDeAlteracao;
 use App\Listeners\GerarAditivosDeReajuste;
+use App\Listeners\GerarTituloAoAprovarNota;
 use App\Listeners\RegistrarAcesso;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -28,6 +30,7 @@ class EventServiceProvider extends ServiceProvider
         ReajusteAplicado::class => [GerarAditivosDeReajuste::class],
         CargoDoColaboradorAlterado::class => [GerarAditivoDeAlteracao::class],
         BeneficiosDoColaboradorAlterados::class => [GerarAditivoDeAlteracao::class],
+        NotaAprovada::class => [GerarTituloAoAprovarNota::class],
     ];
 
     /**

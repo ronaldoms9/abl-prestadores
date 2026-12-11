@@ -5,6 +5,8 @@ namespace App\Integrations\Uau;
 use App\Integrations\Uau\Data\EmpresaUau;
 use App\Integrations\Uau\Data\ObraUau;
 use App\Integrations\Uau\Data\PessoaUau;
+use App\Integrations\Uau\Data\ProcessoUau;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -32,6 +34,22 @@ interface UauGateway
      * @param  array<string, mixed>  $corpo
      */
     public function gravarPessoa(array $corpo): int;
+
+    /**
+     * Gera o processo de pagamento (título a pagar) com o corpo de
+     * ProcessoPagamento/GerarProcesso (Mappers\TituloPagarPayload). Devolve o processo gerado.
+     *
+     * @param  array<string, mixed>  $corpo
+     */
+    public function gerarProcessoPagamento(array $corpo): ProcessoUau;
+
+    /**
+     * Processos de pagamento da empresa e obra cadastrados no período, para não
+     * gerar o mesmo título duas vezes (E5 fatia 6, D6.6).
+     *
+     * @return list<ProcessoUau>
+     */
+    public function processosPagamento(int $empresa, string $obra, CarbonInterface $de, CarbonInterface $ate): array;
 
     /** Versão do web service do UAU; usada pelo uau:ping para validar as credenciais. */
     public function versao(): string;

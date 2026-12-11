@@ -6,9 +6,12 @@ use App\Enums\StatusIntegracao;
 use App\Integrations\Uau\Data\EmpresaUau;
 use App\Integrations\Uau\Data\ObraUau;
 use App\Integrations\Uau\Data\PessoaUau;
+use App\Integrations\Uau\Data\ProcessoUau;
 use App\Integrations\Uau\Exceptions\UauException;
+use App\Integrations\Uau\Exceptions\UauRejeitou;
 use App\Support\Documento;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
@@ -25,6 +28,8 @@ use RuntimeException;
  * - Aceita a gravação de pessoas (E2 fatia 4) e guarda a pessoa gravada no
  *   cache, no formato da consulta: a consulta seguinte pelo documento a
  *   encontra. Nada é gravado nos dados de exemplo versionados.
+ * - Aceita os processos de pagamento (E5 fatia 6) do mesmo jeito: ficam no
+ *   cache e a consulta por empresa, obra e período os devolve.
  */
 class FakeUauClient implements UauGateway
 {
@@ -91,6 +96,80 @@ class FakeUauClient implements UauGateway
             fn () => $this->simularGravacao($corpo),
             ResultadoGravacao::codigo(...),
         );
+    }
+
+    public function gerarProcessoPagamento(array $corpo): ProcessoUau
+    {
+        return $this->executar(
+            OperacaoUau::GerarProcessoPagamento,
+            'ProcessoPagamento/GerarProcesso',
+            $corpo,
+            fn () => $this->simularProcesso($corpo),
+            fn ($json) => isset($json['Mensagem']) && ! isset($json['NumeroProcesso'])
+                ? throw new UauRejeitou((string) $json['Mensagem'], 400)
+                : ProcessoUau::fromArray($json),
+        );
+    }
+
+    public function processosPagamento(int $empresa, string $obra, CarbonInterface $de, CarbonInterface $ate): array
+    {
+        return $this->executar(
+            OperacaoUau::ConsultarProcessos,
+            'ProcessoPagamento/ConsultarProcessos',
+            ['EmpresaObraPeriodo' => ['EmpresaObra' => [['Empresa' => $empresa, 'Obra' => $obra]], 'PeriodoInicial' => $de->format('Y-m-d'), 'PeriodoFinal' => $ate->format('Y-m-d')]],
+            fn () => array_values(array_filter(
+                Cache::get(self::CHAVE_PROCESSOS, []),
+                fn (array $p) => $p['Empresa'] === $empresa && $p['Obra'] === $obra
+                    && CarbonImmutable::parse($p['Data'])->betweenIncluded($de->copy()->startOfDay(), $ate->copy()->endOfDay()),
+            )),
+            fn ($json) => array_map(ProcessoUau::fromArray(...), RespostaUau::linhas($json)),
+        );
+    }
+
+    private const CHAVE_PROCESSOS = 'uau-fake:processos';
+
+    /**
+     * Valida os obrigatórios do Swagger e guarda o processo no formato da consulta.
+     *
+     * @return array<string, mixed>  O ProcessoPagamento, ou {Mensagem} na recusa.
+     */
+    private function simularProcesso(array $corpo): array
+    {
+        foreach (['Empresa', 'Obra', 'CodigoFornecedor', 'TipoProcesso', 'TipoItem', 'Parametro', 'Parcelas', 'Itens'] as $campo) {
+            if (! isset($corpo[$campo]) || $corpo[$campo] === '' || $corpo[$campo] === []) {
+                return ['Mensagem' => "Campo obrigatório não informado: {$campo}."];
+            }
+        }
+
+        foreach ($corpo['Itens'] as $item) {
+            foreach (['Item', 'Unidade', 'Quantidade', 'Preco'] as $campo) {
+                if (blank($item[$campo] ?? null)) {
+                    return ['Mensagem' => "Campo obrigatório do item não informado: {$campo}."];
+                }
+            }
+        }
+
+        Cache::add('uau-fake:proximo-processo', 5000);
+        $processo = [
+            'Empresa' => (int) $corpo['Empresa'],
+            'Obra' => (string) $corpo['Obra'],
+            'NumeroProcesso' => (int) Cache::increment('uau-fake:proximo-processo'),
+            'CodigoFornecedor' => (int) $corpo['CodigoFornecedor'],
+            'TipoProcesso' => (int) $corpo['TipoProcesso'],
+            'Data' => CarbonImmutable::now()->format('Y-m-d\\TH:i:s'),
+            'Parcelas' => array_map(fn (array $p, int $i) => [
+                'Numero' => $i + 1,
+                'DataVencimento' => $p['Datavencimento'],
+                'Valor' => (float) $p['Valor'],
+                'Status' => 0,
+                'HistoricoLancamentoContabil' => $corpo['HistoricoLancContabil'] ?? null,
+            ], $corpo['Parcelas'], array_keys($corpo['Parcelas'])),
+            'Itens' => $corpo['Itens'],
+        ];
+
+        Cache::forever(self::CHAVE_PROCESSOS, [...Cache::get(self::CHAVE_PROCESSOS, []), $processo]);
+
+        return $processo;
     }
 
     /**

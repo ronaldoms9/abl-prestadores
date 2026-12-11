@@ -16,4 +16,19 @@ enum StatusTituloPagar: string
             self::Erro => 'Erro',
         };
     }
+
+    public function cor(): string
+    {
+        return match ($this) {
+            self::Pendente => 'warning',
+            self::Enviado => 'success',
+            self::Erro => 'danger',
+        };
+    }
+
+    /** Pode ser enviado de novo pela tela ou pelo comando. */
+    public function aguardaEnvio(): bool
+    {
+        return $this !== self::Enviado;
+    }
 }

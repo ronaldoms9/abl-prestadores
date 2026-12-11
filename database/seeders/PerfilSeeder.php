@@ -71,7 +71,7 @@ class PerfilSeeder extends Seeder
             'financeiro' => [
                 'display_name' => 'Financeiro',
                 'description' => 'Consulta de cadastros e acompanhamento das integrações',
-                'permissoes' => ['pessoa-list', 'empresa-list', 'obra-list', 'equipe-list', 'colaborador-list', 'cargo-list', 'remuneracao-list', 'documento-list', 'qualificacao-list', 'beneficio-list', 'contrato-list', 'ferias-list', 'feriado-list', 'ocorrencia-list', 'fechamento-list', 'fechamento-aprovar', 'nota-list', 'nota-enviar', 'nota-decidir', 'alerta-notas', 'integracao-list', 'integracao-sincronizar', 'integracao-reenviar'],
+                'permissoes' => ['pessoa-list', 'empresa-list', 'obra-list', 'equipe-list', 'colaborador-list', 'cargo-list', 'remuneracao-list', 'documento-list', 'qualificacao-list', 'beneficio-list', 'contrato-list', 'ferias-list', 'feriado-list', 'ocorrencia-list', 'fechamento-list', 'fechamento-aprovar', 'nota-list', 'nota-enviar', 'nota-decidir', 'alerta-notas', 'integracao-list', 'integracao-sincronizar', 'integracao-reenviar', 'uau-depara-editar'],
             ],
             'colaborador' => [
                 'display_name' => 'Colaborador',
