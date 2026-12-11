@@ -2,11 +2,13 @@
 
 namespace App\Actions\Uau;
 
+use App\Enums\EnvioUau;
 use App\Enums\ResultadoImportacao;
 use App\Integrations\Uau\Data\PessoaUau;
 use App\Integrations\Uau\Data\TipoPessoaUau;
 use App\Integrations\Uau\Exceptions\UauRejeitou;
 use App\Integrations\Uau\Mappers\PessoaMapper;
+use App\Integrations\Uau\Mappers\RetratoPessoa;
 use App\Integrations\Uau\UauGateway;
 use App\Models\PessoaFisica;
 use App\Models\PessoaJuridica;
@@ -59,6 +61,11 @@ class ImportarPessoa
             throw new UauRejeitou('O UAU devolveu a resposta de outra pessoa.');
         }
 
+        // Alteração local que o UAU ainda não recebeu não é sobrescrita (E2 fatia 4, D4.8).
+        if ($local?->aguardaEnvioUau()) {
+            return new ResultadoPessoa(ResultadoImportacao::EnvioPendente, $local);
+        }
+
         try {
             [$pessoa, $existia] = $this->gravar($model, $pessoaUau);
         } catch (UniqueConstraintViolationException) {
@@ -89,9 +96,16 @@ class ImportarPessoa
                 ?? new $model();
             $existia = $pessoa->exists;
 
-            Upsert::gravar($pessoa, $pessoaUau->tipo === TipoPessoaUau::Fisica
-                ? PessoaMapper::fisica($pessoaUau)
-                : PessoaMapper::juridica($pessoaUau));
+            Upsert::gravar($pessoa, [
+                ...($pessoaUau->tipo === TipoPessoaUau::Fisica
+                    ? PessoaMapper::fisica($pessoaUau)
+                    : PessoaMapper::juridica($pessoaUau)),
+                // Retrato do que o UAU tem agora, para o envio detectar mudança feita lá (D4.6).
+                'uau_retrato' => RetratoPessoa::deUau($pessoaUau),
+                'uau_envio' => EnvioUau::Sincronizada,
+                'uau_envio_erro' => null,
+                'uau_conflito' => null,
+            ]);
 
             return [$pessoa, $existia];
         });
@@ -100,11 +114,12 @@ class ImportarPessoa
     /**
      * Pessoa que veio do UAU e que ele não encontra mais vira inativa; excluída
      * fica como está. Pessoa cadastrada só no sistema (sem uau_codigo) também
-     * fica como está: o UAU não a conhece até a gravação no UAU (E2-6).
+     * fica como está: o UAU não a conhece até a gravação no UAU (E2-6). Com envio
+     * pendente também: o envio é que decide (D4.5).
      */
     private function naoEncontrada(PessoaFisica|PessoaJuridica|null $local): ResultadoPessoa
     {
-        if ($local !== null && $local->uau_codigo !== null && ! $local->trashed() && $local->ativo) {
+        if ($local !== null && $local->uau_codigo !== null && ! $local->trashed() && $local->ativo && ! $local->aguardaEnvioUau()) {
             Upsert::inativar($local::class, [$local->getKey()]);
             $local->refresh();
         }

@@ -39,7 +39,9 @@ class PessoaFisicaController extends Controller
             'titulo' => 'Pessoas físicas',
             'placeholder' => 'Nome ou CPF, com ou sem máscara',
             'html' => $html,
-            'aviso' => 'Pessoas vindas do UAU se atualizam na sincronização diária; as cadastradas aqui ficam só neste sistema até a gravação no UAU ser ligada.',
+            'aviso' => \App\Actions\Uau\EnviarPessoa::habilitada()
+                ? 'Pessoas vindas do UAU se atualizam na sincronização diária; as cadastradas ou alteradas aqui são gravadas no UAU pela fila.'
+                : 'Pessoas vindas do UAU se atualizam na sincronização diária; as cadastradas aqui ficam só neste sistema até a gravação no UAU ser ligada.',
             'novo' => auth()->user()->can('pessoa-create') ? ['rota' => route('busca-uau.form', 'pessoa-fisica'), 'rotulo' => 'Nova pessoa física'] : null,
         ]);
     }

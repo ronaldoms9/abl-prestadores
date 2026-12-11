@@ -356,6 +356,46 @@ class UauClientTest extends TestCase
         $this->assertInstanceOf(UauClient::class, new UauClient($registro, array_merge($http, ['exigir_https' => false])));
     }
 
+    public function test_gravar_pessoa_posta_o_corpo_e_devolve_o_codigo_com_log_de_saida(): void
+    {
+        $this->fakeUau(['Pessoas/GravarPessoa' => Http::response(['CodigoPessoa' => 5150, 'Sucesso' => true, 'Mensagem' => 'ok', 'CampoValidado' => '', 'Tipo' => 0])]);
+
+        $codigo = $this->cliente()->gravarPessoa(['info_pes' => ['cod_pes' => 0, 'nome_pes' => 'Joana', 'senha_pes' => 'segredo-uau-web-123']]);
+
+        $this->assertSame(5150, $codigo);
+        Http::assertSent(fn (Request $r) => $r->url() === self::BASE.'/Pessoas/GravarPessoa' && $r['info_pes']['nome_pes'] === 'Joana');
+        $log = IntegracaoLog::where('operacao', 'gravar-pessoa')->sole();
+        $this->assertSame(\App\Enums\DirecaoIntegracao::Saida, $log->direcao);
+        $this->assertSame(StatusIntegracao::Sucesso, $log->status);
+        $this->assertSame('[oculto]', $log->payload['info_pes']['senha_pes']);
+    }
+
+    public function test_gravar_pessoa_com_sucesso_false_vira_recusa_com_log_de_erro(): void
+    {
+        $this->fakeUau(['Pessoas/GravarPessoa' => Http::response(['CodigoPessoa' => 0, 'Sucesso' => false, 'Mensagem' => 'E-mail inválido.', 'CampoValidado' => 'email_pes'])]);
+
+        try {
+            $this->cliente()->gravarPessoa(['info_pes' => ['cod_pes' => 0]]);
+            $this->fail('devia recusar');
+        } catch (UauRejeitou $e) {
+            $this->assertSame('E-mail inválido. (campo: email_pes)', $e->getMessage());
+            $this->assertSame(200, $e->httpStatus);
+            $this->assertNotNull($e->logId);
+        }
+
+        $this->assertSame(StatusIntegracao::Erro, IntegracaoLog::where('operacao', 'gravar-pessoa')->sole()->status);
+    }
+
+    public function test_gravar_pessoa_sem_codigo_na_resposta_e_formato_inesperado(): void
+    {
+        $this->fakeUau(['Pessoas/GravarPessoa' => Http::response(['Sucesso' => true])]);
+
+        $this->expectException(UauRejeitou::class);
+        $this->expectExceptionMessage('código da pessoa');
+
+        $this->cliente()->gravarPessoa(['info_pes' => ['cod_pes' => 0]]);
+    }
+
     private function cliente(): UauClient
     {
         return app(UauClient::class);

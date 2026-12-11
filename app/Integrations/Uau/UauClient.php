@@ -88,6 +88,11 @@ class UauClient implements UauGateway
         );
     }
 
+    public function gravarPessoa(array $corpo): int
+    {
+        return $this->chamar(OperacaoUau::GravarPessoa, 'Pessoas/GravarPessoa', $corpo, ResultadoGravacao::codigo(...));
+    }
+
     public function versao(): string
     {
         return $this->chamar(OperacaoUau::Versao, 'ConfigGerais/RetornarVersaoWS', null, function ($json, Response $resposta) {
@@ -136,6 +141,11 @@ class UauClient implements UauGateway
 
         try {
             $resultado = $interpretar($json, $resposta);
+        } catch (UauRejeitou $e) {
+            // Recusa que vem com HTTP 200 (ex.: GravarPessoa com "Sucesso": false).
+            $log = $this->registrar($tentativa, StatusIntegracao::Erro, $e->getMessage());
+
+            throw new UauRejeitou($e->getMessage(), $resposta->status(), $log?->id, $e);
         } catch (InvalidArgumentException $e) {
             $log = $this->registrar($tentativa, StatusIntegracao::Erro, 'Resposta fora do formato esperado: '.$e->getMessage());
 

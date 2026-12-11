@@ -88,7 +88,7 @@ class MappersTest extends TestCase
 
         $this->assertSame([
             'uau_codigo', 'cnpj', 'razao_social', 'nome_fantasia', 'inscricao_municipal',
-            'inscricao_estadual', 'email', 'telefone', 'endereco', 'ativo',
+            'inscricao_estadual', 'email', 'telefone', 'endereco', 'ativo', 'uau_alterado_em',
         ], array_keys($atributos));
         $this->assertArrayNotHasKey('regime_tributario', $atributos);
         $this->assertSame('27543198000106', $atributos['cnpj']);

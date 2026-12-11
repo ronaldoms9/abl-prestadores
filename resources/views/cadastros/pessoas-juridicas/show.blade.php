@@ -50,6 +50,8 @@
         @include('cadastros._rodape-uau', ['registro' => $pessoa])
     </dl>
 
+    @include('cadastros._envio-uau', ['registro' => $pessoa, 'recarregarUrl' => route('pessoa-juridica.show', $pessoa->id)])
+
     <h6 class="text-semibold">Pessoas físicas sugeridas</h6>
     @include('cadastros._vinculos', [
         'pessoas' => $pessoa->pessoasFisicasSugeridas,

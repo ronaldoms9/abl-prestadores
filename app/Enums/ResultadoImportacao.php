@@ -11,10 +11,13 @@ enum ResultadoImportacao: string
     case Invalida = 'invalida';
     case Recusada = 'recusada';
 
+    /** A pessoa tem alteração local que o UAU ainda não recebeu: não foi sobrescrita (E2 fatia 4, D4.8). */
+    case EnvioPendente = 'envio_pendente';
+
     /** Resultados em que a pessoa existe localmente depois da consulta. */
     public function temPessoa(): bool
     {
-        return in_array($this, [self::Importada, self::JaExistia, self::Inativa], true);
+        return in_array($this, [self::Importada, self::JaExistia, self::Inativa, self::EnvioPendente], true);
     }
 
     /** Resultados que pedem atenção no relatório da carga. */
@@ -32,6 +35,7 @@ enum ResultadoImportacao: string
             self::Inativa => 'Inativa',
             self::Invalida => 'Inválida',
             self::Recusada => 'Recusada pelo UAU',
+            self::EnvioPendente => 'Mantida: envio ao UAU pendente',
         };
     }
 }
