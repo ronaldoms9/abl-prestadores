@@ -21,5 +21,5 @@ Menu Relatórios, um item por relatório, visível a quem tem a permissão da te
 ## Exportação
 
 - **Excel** (maatwebsite/excel): `RelatorioExport`, com cabeçalho, linhas e total.
-- **PDF** (mesmo `GeradorPdf` dos contratos, dompdf quando instalado): cabeçalho com logo, filtros aplicados e data de emissão. Sem a biblioteca, a tela avisa em vez de quebrar.
+- **PDF** (mesmo `GeradorPdf` dos contratos, dompdf): cabeçalho com logo, filtros aplicados e data de emissão. Sem a biblioteca, a tela avisa em vez de quebrar.
 - Limite de 5.000 linhas por exportação síncrona; acima disso a tela pede para refinar os filtros. O envio por job com link por e-mail fica para quando o volume real pedir (a ABL PRIME tem dezenas de prestadores).

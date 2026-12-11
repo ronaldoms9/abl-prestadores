@@ -69,7 +69,7 @@ spatie/laravel-permission.
 | Auditoria | spatie/laravel-activitylog | E1 |
 | Testes | PHPUnit (já instalado; não migrar para Pest) | — |
 | Planilhas (carga da E1, exportações da E6) | maatwebsite/excel | E1 |
-| PDF | barryvdh/laravel-dompdf | E3 |
+| PDF | dompdf/dompdf (direto, sem o pacote barryvdh) | E3 |
 | Erros em produção | Sentry (sentry/sentry-laravel) | E6 |
 
 Sem Pint e sem Larastan (decidido em 2026-10-15).

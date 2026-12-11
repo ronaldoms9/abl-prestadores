@@ -22,5 +22,5 @@ Implementada na branch `e3/fatia-1-models`. Detalha a fatia 3 do [plano da Entre
 
 ## Pendente
 
-- **Instalar o dompdf:** `composer require dompdf/dompdf` (ou `barryvdh/laravel-dompdf`). A instalação foi negada no ambiente de desenvolvimento e não foi feita. Sem ele nenhum PDF é gerado. Com a biblioteca presente a ligação é automática (`AppServiceProvider`).
+- **dompdf instalado (P11, resolvida em 2026-12-11):** `dompdf/dompdf` 3.1 no `composer.json`, ligado automaticamente pelo `AppServiceProvider`. `DompdfGeradorTest` gera PDFs reais (acentos, quebra de página, imagem externa ignorada). Contrato e relatórios conferidos com os dados de demonstração. O deploy instala pelo `composer install`; o servidor precisa das extensões gd, mbstring e dom.
 - Se o dompdf não reproduzir fielmente os modelos reais da ABL PRIME, o plano prevê Browsershot (+6 h).

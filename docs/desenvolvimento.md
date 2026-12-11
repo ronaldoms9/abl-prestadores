@@ -42,8 +42,8 @@ Os testes usam **SQLite em memória**, então rodam sem Docker e sem MySQL.
 
 ## Contratos, admissão e desligamento (E3)
 
-- **PDF dos contratos:** exige o dompdf (`composer require dompdf/dompdf`). Sem ele o contrato é gerado
-  normalmente e o PDF fica "pendente" (a fila registra a falha). A ligação é automática quando a biblioteca existe.
+- **PDF dos contratos e relatórios:** dompdf (`dompdf/dompdf`, já no `composer.json`; precisa das extensões gd, mbstring e dom).
+  Se a biblioteca faltar, o contrato é gerado normalmente e o PDF fica "pendente" (a fila registra a falha).
   Arquivos em `storage/app/contratos/` (disco privado, `CONTRATOS_DISCO`), baixados só por rota autorizada.
 - **Fila:** o PDF e os aditivos automáticos (reajuste, cargo, benefícios) rodam na fila `default`; precisam do Horizon.
 - **Agendador:** `alertas:contratos` às 07:00, junto de `alertas:documentos` (06:30) e `alertas:qualificacoes` (06:45).
