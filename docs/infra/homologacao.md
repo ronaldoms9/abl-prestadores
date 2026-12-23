@@ -26,10 +26,10 @@ Como root:
 ```bash
 apt update && apt upgrade -y
 apt install -y software-properties-common ca-certificates curl git unzip ufw
-add-apt-repository -y ppa:ondrej/php          # Ubuntu 24.04 traz o PHP 8.3; o projeto usa 8.4
+add-apt-repository -y ppa:ondrej/php          # Ubuntu 24.04 traz o PHP 8.3; o projeto usa 8.5
 apt install -y nginx mysql-server redis-server supervisor certbot python3-certbot-nginx \
-  php8.4-fpm php8.4-cli php8.4-mysql php8.4-redis php8.4-mbstring php8.4-xml php8.4-zip \
-  php8.4-gd php8.4-curl php8.4-bcmath php8.4-intl php8.4-imagick
+  php8.5-fpm php8.5-cli php8.5-mysql php8.5-redis php8.5-mbstring php8.5-xml php8.5-zip \
+  php8.5-gd php8.5-curl php8.5-bcmath php8.5-intl php8.5-imagick
 ```
 
 Composer, conferindo a assinatura do instalador:
@@ -43,7 +43,7 @@ rm composer-setup.php
 ```
 
 **Conferência:**
-- `php -v` mostra 8.4;
+- `php -v` mostra 8.5;
 - `php -m` lista `redis`, `zip`, `gd`, `intl`;
 - `composer -V` responde.
 
@@ -56,7 +56,7 @@ chown -R deploy:deploy /home/deploy/.ssh && chmod 700 /home/deploy/.ssh
 ```
 
 O PHP-FPM roda como `deploy`, o mesmo usuário do Horizon e do cron. Assim os três escrevem
-em `storage/` sem conflito de permissão. Em `/etc/php/8.4/fpm/pool.d/www.conf`:
+em `storage/` sem conflito de permissão. Em `/etc/php/8.5/fpm/pool.d/www.conf`:
 
 ```ini
 user = deploy
@@ -65,9 +65,9 @@ listen.owner = www-data
 listen.group = www-data
 ```
 
-Depois, `systemctl restart php8.4-fpm`. Os limites do PHP (`infra/php/`) entram no passo 5, quando o código estiver no servidor.
+Depois, `systemctl restart php8.5-fpm`. Os limites do PHP (`infra/php/`) entram no passo 5, quando o código estiver no servidor.
 
-**Conferência:** `ps -o user= -C php-fpm8.4 | sort -u` mostra `deploy` (e `root` no processo mestre).
+**Conferência:** `ps -o user= -C php-fpm8.5 | sort -u` mostra `deploy` (e `root` no processo mestre).
 
 ## 3. Firewall e SSH
 
@@ -113,9 +113,9 @@ composer install --no-dev --optimize-autoloader --no-interaction
 php artisan key:generate
 php artisan storage:link       # fotos de perfil (disco public)
 exit                           # de volta ao root
-cp /var/www/abl-prestadores/infra/php/99-abl-prestadores.ini /etc/php/8.4/fpm/conf.d/
-cp /var/www/abl-prestadores/infra/php/99-abl-prestadores.ini /etc/php/8.4/cli/conf.d/
-systemctl restart php8.4-fpm
+cp /var/www/abl-prestadores/infra/php/99-abl-prestadores.ini /etc/php/8.5/fpm/conf.d/
+cp /var/www/abl-prestadores/infra/php/99-abl-prestadores.ini /etc/php/8.5/cli/conf.d/
+systemctl restart php8.5-fpm
 ```
 
 **Conferência:**

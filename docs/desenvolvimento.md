@@ -11,6 +11,10 @@ docker compose up -d
 
 Sobem `app`, `mysql`, `redis` e `horizon`.
 
+**PHP 8.5.** A imagem `sail-8.5/app` sai do `.docker/Dockerfile`. Depois de mudar o
+Dockerfile (ou ao vir de uma versão anterior), recrie os containers:
+`docker compose build && docker compose up -d`.
+
 **Redis não publica porta.** Só existe dentro da rede `sail`.
 
 ## Fila
