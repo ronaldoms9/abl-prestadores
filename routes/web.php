@@ -12,27 +12,8 @@ use Illuminate\Support\Facades\Route;
 | contains the "web" middleware group. Now create something great!
 |
 */
-//
-Route::get('/', function () {
-    return view('welcome');
-});
-//
-//Route::middleware(['auth'])->group(function(){
-//    Route::get('/dashboard', function () {
-//        return view('dashboard');
-//    })->name('dashboard');
-//    Route::group(['prefix' => 'usuarios'], function(){
-//       Route::get('/', function (){
-//           return view('dashboard');
-//       })->name('users.view');
-//    });
-//});
-//
-//require __DIR__.'/auth.php';
 
 Auth::routes(['register' => false]);
-
-
 
 Route::group(['middleware' => 'auth'], function () {
     Route::get('/', [App\Http\Controllers\HomeController::class, 'index'])->name('main');
@@ -68,19 +49,63 @@ Route::group(['middleware' => 'auth'], function () {
         Route::get('/', [App\Http\Controllers\Config\PermissoesController::class, 'index'])
             ->name('grupo.index')->middleware('permission:grupo-list');
         Route::get('/form/{id?}', [App\Http\Controllers\Config\PermissoesController::class, 'form'])
-            ->name('grupo.form')->middleware('permission:user-grupo|grupo-edit');
+            ->name('grupo.form')->middleware('permission:grupo-create|grupo-edit');
         Route::post('/store/{id?}', [App\Http\Controllers\Config\PermissoesController::class, 'store'])
             ->name('grupo.store')->middleware('permission:grupo-create|grupo-edit');
         Route::delete('/delete/{id}', [App\Http\Controllers\Config\PermissoesController::class, 'delete'])
             ->name('grupo.delete')->middleware('permission:grupo-delete');
     });
 
-//    Route::resource('user', 'App\Http\Controllers\UserController', ['except' => ['show']]);
+    /**
+     * Telas de consulta (fatia 7), só leitura
+     */
+    Route::group(['prefix' => 'pessoas/fisicas', 'middleware' => 'permission:pessoa-list'], function(){
+        Route::get('/', [App\Http\Controllers\Cadastros\PessoaFisicaController::class, 'index'])->name('pessoa-fisica.index');
+        Route::get('/{id}', [App\Http\Controllers\Cadastros\PessoaFisicaController::class, 'show'])
+            ->whereNumber('id')->name('pessoa-fisica.show');
+    });
 
-//	Route::get('upgrade', function () {return view('pages.upgrade');})->name('upgrade');
-//	 Route::get('map', function () {return view('pages.maps');})->name('map');
-//	 Route::get('icons', function () {return view('pages.icons');})->name('icons');
-//	 Route::get('table-list', function () {return view('pages.tables');})->name('table');
+    Route::group(['prefix' => 'pessoas/juridicas', 'middleware' => 'permission:pessoa-list'], function(){
+        Route::get('/', [App\Http\Controllers\Cadastros\PessoaJuridicaController::class, 'index'])->name('pessoa-juridica.index');
+        Route::get('/{id}', [App\Http\Controllers\Cadastros\PessoaJuridicaController::class, 'show'])
+            ->whereNumber('id')->name('pessoa-juridica.show');
+    });
+
+    Route::group(['prefix' => 'empresas', 'middleware' => 'permission:empresa-list'], function(){
+        Route::get('/', [App\Http\Controllers\Cadastros\EmpresaController::class, 'index'])->name('empresa.index');
+        Route::get('/{id}', [App\Http\Controllers\Cadastros\EmpresaController::class, 'show'])
+            ->whereNumber('id')->name('empresa.show');
+    });
+
+    Route::group(['prefix' => 'obras', 'middleware' => 'permission:obra-list'], function(){
+        Route::get('/', [App\Http\Controllers\Cadastros\ObraController::class, 'index'])->name('obra.index');
+        Route::get('/{id}', [App\Http\Controllers\Cadastros\ObraController::class, 'show'])
+            ->whereNumber('id')->name('obra.show');
+    });
+
+    Route::group(['prefix' => 'pessoas/planilhas', 'middleware' => 'permission:pessoa-importar'], function(){
+        Route::get('/', [App\Http\Controllers\Pessoas\ImportacaoPessoaController::class, 'index'])->name('importacao-pessoa.index');
+        Route::get('/modelo', [App\Http\Controllers\Pessoas\ImportacaoPessoaController::class, 'modelo'])->name('importacao-pessoa.modelo');
+        Route::post('/', [App\Http\Controllers\Pessoas\ImportacaoPessoaController::class, 'store'])->name('importacao-pessoa.store');
+        Route::get('/{id}', [App\Http\Controllers\Pessoas\ImportacaoPessoaController::class, 'show'])
+            ->whereNumber('id')->name('importacao-pessoa.show');
+    });
+
+    Route::group(['prefix' => 'integracoes', 'middleware' => 'permission:integracao-list'], function(){
+        Route::get('/', [App\Http\Controllers\Integracoes\IntegracaoController::class, 'index'])->name('integracao.index');
+        Route::get('/{id}', [App\Http\Controllers\Integracoes\IntegracaoController::class, 'show'])
+            ->whereNumber('id')->name('integracao.show');
+    });
+    Route::post('/integracoes/sincronizar', [App\Http\Controllers\Integracoes\IntegracaoController::class, 'sincronizar'])
+        ->name('integracao.sincronizar')->middleware('permission:integracao-sincronizar');
+    Route::post('/integracoes/{id}/reprocessar', [App\Http\Controllers\Integracoes\IntegracaoController::class, 'reprocessar'])
+        ->whereNumber('id')->name('integracao.reprocessar')->middleware('permission:integracao-reenviar');
+
+    Route::group(['prefix' => 'auditoria', 'middleware' => 'permission:auditoria-list'], function(){
+        Route::get('/', [App\Http\Controllers\Config\AuditoriaController::class, 'index'])->name('auditoria.index');
+        Route::get('/{id}', [App\Http\Controllers\Config\AuditoriaController::class, 'show'])
+            ->whereNumber('id')->name('auditoria.show');
+    });
 
 });
 
