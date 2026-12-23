@@ -68,7 +68,7 @@ Relatórios de custo leem só fechamentos aprovados (snapshot), nunca recalculam
 
 ### 5. Produção — 14 h
 
-- Provisionar servidor (PHP 8.4, MySQL 8, Redis, Nginx/Apache, Supervisor para o Horizon, cron do scheduler), HTTPS com Let's Encrypt.
+- Provisionar servidor (PHP 8.5, MySQL 8, Redis, Nginx/Apache, Supervisor para o Horizon, cron do scheduler), HTTPS com Let's Encrypt.
 - Instalação pelo roteiro `docs/infra/homologacao.md` da E1; deploy manual de `main` com o mesmo `deploy.sh`; `.env` de produção com as credenciais do UAU de produção.
 - Backup diário do banco e de `storage/app` fora do servidor, com teste de restauração documentado.
 - Sentry para erros; alerta de fila parada (Horizon) e de falhas de integração por e-mail.

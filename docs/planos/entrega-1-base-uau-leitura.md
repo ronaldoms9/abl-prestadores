@@ -201,7 +201,7 @@ Padrão da base: controller + `Yajra\DataTables\Html\Builder` + Blade, como `Con
 
 ### 9. Homologação: VPS + `deploy.sh` — 10 h
 
-**Servidor (instalação direta, Q4):** Ubuntu 24.04, Nginx, PHP 8.4-FPM (extensões do `.docker/Dockerfile`), MySQL 8, Redis, Supervisor (Horizon), Certbot (HTTPS), cron do scheduler, usuário `deploy` sem root, firewall só 22/80/443. Roteiro em `docs/infra/homologacao.md`, para a E6 repetir em produção.
+**Servidor (instalação direta, Q4):** Ubuntu 24.04, Nginx, PHP 8.5-FPM (extensões do `.docker/Dockerfile`), MySQL 8, Redis, Supervisor (Horizon), Certbot (HTTPS), cron do scheduler, usuário `deploy` sem root, firewall só 22/80/443. Roteiro em `docs/infra/homologacao.md`, para a E6 repetir em produção.
 
 **`deploy.sh`** (versionado, rodado à mão por SSH, Q5/Q16):
 ```
