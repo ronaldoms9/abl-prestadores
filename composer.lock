@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f0a59b8fc0d6837bb464b11e25918f9d",
+    "content-hash": "58bdb69139379e1111ab286b5fa89a4a",
     "packages": [
         {
             "name": "barryvdh/laravel-debugbar",
@@ -9974,8 +9974,8 @@
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": "^8.4"
+        "php": "^8.5"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
