@@ -8,7 +8,7 @@ O roteiro tem duas fases:
 
 - **Fase 1 — sem domínio (passos 1 a 11).** O sistema sobe pelo IP da VPS, em HTTP, só
   para a equipe técnica conferir. Sem HTTPS, a senha trafega aberta: use só senhas de
-  teste e, se der, libere a porta 80 só para o seu IP (passo 3).
+  teste e não divulgue o endereço.
 - **Fase 2 — com domínio (passos 12 a 16).** HTTPS, e-mail, usuários da ABL PRIME e
   liberação. Tudo o que depende do domínio está aqui, marcado como **pendente**.
 
@@ -97,16 +97,11 @@ sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin no/; s/^#\?PasswordAuthenticatio
 systemctl reload ssh
 ```
 
-Na fase 1 o sistema está em HTTP, sem criptografia. Recomendado: abrir a porta 80 só
-para o seu IP até a fase 2 (o Certbot precisa dela aberta para todos no passo 13):
-
-```bash
-ufw delete allow 'Nginx Full'
-ufw allow from <seu-ip> to any port 80 proto tcp
-```
+As portas 80 e 443 ficam abertas para todos desde já. A 80 serve o sistema na fase 1
+e é por ela que o Certbot valida o domínio no passo 13.
 
 **Conferência:**
-- `ufw status` mostra só 22 e 80 (ou 22, 80 e 443);
+- `ufw status` mostra só 22, 80 e 443;
 - **antes de fechar a sessão root**, abrir outra janela e entrar como `deploy` por chave
   (`sudo -i` vira root; o root não entra mais por SSH).
 
@@ -248,14 +243,6 @@ No DNS do domínio, criar um registro **A** de `<dominio>` para o IP da VPS.
 
 ## 13. Nginx com o domínio e HTTPS — pendente
 
-Se a porta 80 ficou restrita ao seu IP no passo 3, abrir de novo para todos
-(o Certbot valida o domínio por ela):
-
-```bash
-ufw delete allow from <seu-ip> to any port 80 proto tcp
-ufw allow 'Nginx Full'
-```
-
 Trocar o `server_name _` pelo domínio e emitir o certificado:
 
 ```bash
@@ -270,8 +257,7 @@ Depois, `php artisan optimize && php artisan horizon:terminate`.
 **Conferência:**
 - `https://<dominio>` abre com cadeado e o login funciona;
 - `http://` redireciona para `https://`;
-- `systemctl list-timers | grep certbot` mostra a renovação automática;
-- `ufw status` mostra 22, 80 e 443.
+- `systemctl list-timers | grep certbot` mostra a renovação automática.
 
 ## 14. E-mail (recuperação de senha) — pendente
 
