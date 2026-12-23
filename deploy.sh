@@ -7,7 +7,10 @@
 #     ./deploy.sh main       # branch main (produção, E6)
 #
 # Os testes rodam antes, na máquina de quem faz o deploy (vendor/bin/phpunit);
-# não há CI. Roteiro do servidor: docs/infra/homologacao.md
+# não há CI. O front-end (public/js, public/css, mix-manifest.json) é compilado na
+# máquina de desenvolvimento e vai no Git: o servidor não compila nem precisa de Node,
+# e o git pull seguinte não encontra arquivos alterados. As versões do PHP vêm do
+# composer.lock, também no Git. Roteiro do servidor: docs/infra/homologacao.md
 set -euo pipefail
 
 BRANCH="${1:-develop}"
@@ -32,10 +35,6 @@ git pull --ff-only origin "${BRANCH}"
 
 passo "Dependências PHP"
 composer install --no-dev --optimize-autoloader --no-interaction --no-progress
-
-passo "Front-end"
-npm ci --no-audit --no-fund
-npm run production
 
 passo "Banco"
 php artisan migrate --force
