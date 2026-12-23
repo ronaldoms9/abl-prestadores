@@ -4,20 +4,36 @@ Do Ubuntu 24.04 zerado até a ABL PRIME entrar no sistema. Escrito para quem ins
 o servidor (fatia 9 da E1). A homologação sobe a branch `main`, que recebe cada entrega
 já fechada (hoje, só a E1). A E6 repete este roteiro em produção.
 
+O roteiro tem duas fases:
+
+- **Fase 1 — sem domínio (passos 1 a 11).** O sistema sobe pelo IP da VPS, em HTTP, só
+  para a equipe técnica conferir. Sem HTTPS, a senha trafega aberta: use só senhas de
+  teste e, se der, libere a porta 80 só para o seu IP (passo 3).
+- **Fase 2 — com domínio (passos 12 a 16).** HTTPS, e-mail, usuários da ABL PRIME e
+  liberação. Tudo o que depende do domínio está aqui, marcado como **pendente**.
+
+O UAU real (passo 17) não depende do domínio, e sim do HTTPS da API do UAU (P1).
+
 Cada passo tem o comando e a **conferência**. Só siga para o próximo com a conferência ok.
 Os arquivos de configuração estão em [`infra/`](../../infra) e o deploy em [`deploy.sh`](../../deploy.sh).
-O que fica a cargo da ABL PRIME aparece como `<...>`.
+O que você preenche aparece como `<...>`.
 
 ## 0. Antes de começar
 
-| Item | Quem fornece | Usado no passo |
-| --- | --- | --- |
-| VPS Ubuntu 24.04, 2 vCPU, 8 GB (Hostinger KVM 2 ou equivalente), acesso root por SSH | ABL PRIME | 1 |
-| Domínio de homologação (ex.: `prestadores-homolog.ablprime.com.br`) apontando para o IP da VPS (registro A) | ABL PRIME | 8 |
-| Conta no Brevo e acesso ao DNS do domínio do remetente (SPF/DKIM) | ABL PRIME | 13 |
-| E-mail do administrador e um e-mail por perfil (RH, Gestor, Financeiro, Colaborador) | ABL PRIME | 11 |
-| URL HTTPS da UAU API de homologação, usuário técnico (até 8 caracteres), senha e token de integração | ABL PRIME / Globaltec | 12 (opcional: sem eles, roda com o simulado) |
-| Chave de deploy (somente leitura) no repositório do GitHub | Quem administra o repositório | 5 |
+| Item | Quem fornece | Fase | Usado no passo |
+| --- | --- | --- | --- |
+| VPS Ubuntu 24.04, 2 vCPU, 8 GB (Hostinger KVM 2 ou equivalente), acesso root por SSH | ABL PRIME | 1 | 1 |
+| Chave de deploy (somente leitura) no repositório do GitHub | Quem administra o repositório | 1 | 5 |
+| `main` e `develop` com push feito no GitHub | Equipe de desenvolvimento | 1 | 5 |
+| E-mail do administrador | ABL PRIME | 1 | 5 e 10 |
+| **Pendente:** domínio de homologação (ex.: `prestadores-homolog.ablprime.com.br`) apontando para o IP da VPS (registro A) | ABL PRIME | 2 | 12 |
+| **Pendente:** conta no Brevo e acesso ao DNS do domínio do remetente (SPF/DKIM) | ABL PRIME | 2 | 14 |
+| **Pendente:** um e-mail por perfil (RH, Gestor, Financeiro, Colaborador) | ABL PRIME | 2 | 15 |
+| URL HTTPS da UAU API de homologação, usuário técnico (até 8 caracteres), senha e token de integração | ABL PRIME / Globaltec | — | 17 (sem eles, roda com o simulado) |
+
+---
+
+# Fase 1 — sem domínio
 
 ## 1. Pacotes
 
@@ -31,6 +47,9 @@ apt install -y nginx mysql-server redis-server supervisor certbot python3-certbo
   php8.5-fpm php8.5-cli php8.5-mysql php8.5-redis php8.5-mbstring php8.5-xml php8.5-zip \
   php8.5-gd php8.5-curl php8.5-bcmath php8.5-intl php8.5-imagick
 ```
+
+O Certbot já fica instalado e só é usado na fase 2. O servidor não precisa de Node: o
+front-end vai compilado no Git.
 
 Composer, conferindo a assinatura do instalador:
 
@@ -53,6 +72,7 @@ rm composer-setup.php
 adduser --disabled-password --gecos "" deploy
 mkdir -p /home/deploy/.ssh && cp ~/.ssh/authorized_keys /home/deploy/.ssh/
 chown -R deploy:deploy /home/deploy/.ssh && chmod 700 /home/deploy/.ssh
+usermod -aG sudo deploy && passwd deploy      # senha só para o sudo; o SSH continua por chave
 ```
 
 O PHP-FPM roda como `deploy`, o mesmo usuário do Horizon e do cron. Assim os três escrevem
@@ -77,9 +97,18 @@ sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin no/; s/^#\?PasswordAuthenticatio
 systemctl reload ssh
 ```
 
+Na fase 1 o sistema está em HTTP, sem criptografia. Recomendado: abrir a porta 80 só
+para o seu IP até a fase 2 (o Certbot precisa dela aberta para todos no passo 13):
+
+```bash
+ufw delete allow 'Nginx Full'
+ufw allow from <seu-ip> to any port 80 proto tcp
+```
+
 **Conferência:**
-- `ufw status` mostra só 22, 80 e 443;
-- **antes de fechar a sessão root**, abrir outra janela e entrar como `deploy` por chave.
+- `ufw status` mostra só 22 e 80 (ou 22, 80 e 443);
+- **antes de fechar a sessão root**, abrir outra janela e entrar como `deploy` por chave
+  (`sudo -i` vira root; o root não entra mais por SSH).
 
 ## 4. MySQL e Redis
 
@@ -108,7 +137,23 @@ cat ~/.ssh/id_ed25519.pub     # cadastrar como deploy key (somente leitura) no G
 git clone -b main git@github.com:<organizacao>/abl-prestadores.git /var/www/abl-prestadores
 cd /var/www/abl-prestadores
 cp .env.homologacao.example .env && chmod 600 .env
-nano .env                      # preencher os <...>; ver os comentários do arquivo
+nano .env
+```
+
+No `.env`, para a fase 1 (os comentários do arquivo explicam cada campo):
+
+| Campo | Fase 1 (sem domínio) | Fase 2 (passo 13) |
+| --- | --- | --- |
+| `APP_URL` | `http://<ip-da-vps>` | `https://<dominio>` |
+| `SESSION_SECURE_COOKIE` | `false` (sem isso o login não funciona em HTTP) | `true` |
+| `MAIL_MAILER` | `log` (o e-mail vai para `storage/logs`, não sai) | `smtp` (passo 14) |
+| `DB_PASSWORD`, `REDIS_PASSWORD` | as senhas do passo 4 | — |
+| `ADMIN_EMAIL` | e-mail do administrador | — |
+| `UAU_FAKE` | `true` | `true` até o passo 17 |
+
+Os campos `MAIL_*` do Brevo e `HOMOLOGACAO_USUARIOS` ficam como estão até a fase 2.
+
+```bash
 composer install --no-dev --optimize-autoloader --no-interaction
 php artisan key:generate
 php artisan storage:link       # fotos de perfil (disco public)
@@ -125,16 +170,19 @@ systemctl restart php8.5-fpm
 
 ## 6. Nginx
 
+Sem domínio, o site responde a qualquer nome (`server_name _`), ou seja, pelo IP:
+
 ```bash
+cd /var/www/abl-prestadores
 cp infra/nginx/abl-prestadores.conf /etc/nginx/sites-available/abl-prestadores
-sed -i 's/DOMINIO/<dominio-de-homologacao>/' /etc/nginx/sites-available/abl-prestadores
+sed -i 's/server_name DOMINIO;/server_name _;/' /etc/nginx/sites-available/abl-prestadores
 ln -s /etc/nginx/sites-available/abl-prestadores /etc/nginx/sites-enabled/
 rm -f /etc/nginx/sites-enabled/default
 nginx -t && systemctl reload nginx
 cp infra/logrotate/abl-prestadores /etc/logrotate.d/abl-prestadores
 ```
 
-**Conferência:** `nginx -t` ok; `curl -I http://<dominio-de-homologacao>` responde (500 é esperado antes do passo 10).
+**Conferência:** `nginx -t` ok; `curl -I http://<ip-da-vps>` responde (500 é esperado antes do passo 9).
 
 ## 7. Supervisor (Horizon)
 
@@ -145,22 +193,7 @@ supervisorctl reread && supervisorctl update
 
 **Conferência:** `supervisorctl status` mostra `abl-prestadores-horizon RUNNING`.
 
-## 8. HTTPS
-
-```bash
-certbot --nginx -d <dominio-de-homologacao> --redirect -m <email-do-administrador> --agree-tos -n
-```
-
-**Conferência:**
-- `https://<dominio-de-homologacao>` abre com cadeado;
-- `http://` redireciona para `https://`;
-- `systemctl list-timers | grep certbot` mostra a renovação automática.
-
-Sem domínio ainda? Seguir com o IP e HTTP só para a equipe técnica, e não liberar à ABL
-PRIME: o cookie de sessão é `secure` (`SESSION_SECURE_COOKIE=true`) e o login não
-funciona sem HTTPS. Repetir este passo quando o domínio chegar.
-
-## 9. Cron do scheduler
+## 8. Cron do scheduler
 
 ```bash
 cp infra/cron/abl-prestadores /etc/cron.d/abl-prestadores && chmod 644 /etc/cron.d/abl-prestadores
@@ -169,7 +202,7 @@ cp infra/cron/abl-prestadores /etc/cron.d/abl-prestadores && chmod 644 /etc/cron
 **Conferência:** `php artisan schedule:list` mostra `uau:sincronizar` às 05:00. No dia
 seguinte, o quadro "Sincronizações" da tela Integrações mostra uma "Agendada".
 
-## 10. Primeiro deploy
+## 9. Primeiro deploy
 
 Como `deploy`, na pasta da aplicação:
 
@@ -181,11 +214,82 @@ php artisan db:seed --force        # permissões, perfis e o administrador (ADMI
 O seed mostra **uma única vez** a senha do administrador. Guardar e trocar no primeiro acesso.
 
 **Conferência:**
-- o login abre com a faixa amarela "Ambiente de homologação";
+- `http://<ip-da-vps>` abre o login com a faixa amarela "Ambiente de homologação";
 - o administrador entra;
 - `php artisan horizon:status` responde `running`.
 
-## 11. Usuários de homologação
+## 10. Conferência das telas pela equipe técnica
+
+Com o administrador, percorrer o menu: perfis e permissões, usuários, auditoria,
+empresas, obras, pessoas, carga por planilha e Integrações. "Esqueci minha senha" não
+envia e-mail nesta fase: a mensagem fica em `storage/logs/laravel-<data>.log`.
+
+**Ainda não** criar os usuários da ABL PRIME nem mandar o endereço para eles: o acesso
+sem HTTPS fica só com a equipe técnica.
+
+## 11. UAU simulado
+
+Com `UAU_FAKE=true`: `php artisan uau:sincronizar` e conferir em Integrações até
+"Concluída". Os dados são fictícios; servem para conferir telas, fila e agendamento.
+
+**Conferência:** empresas e obras do simulado aparecem nas telas; nenhuma falha sem solução no sino.
+
+---
+
+# Fase 2 — com domínio (pendente)
+
+Tudo daqui em diante espera o domínio (pendência P3 no painel).
+
+## 12. DNS — pendente
+
+No DNS do domínio, criar um registro **A** de `<dominio>` para o IP da VPS.
+
+**Conferência:** `dig +short <dominio>` (ou `nslookup <dominio>`) responde o IP da VPS.
+
+## 13. Nginx com o domínio e HTTPS — pendente
+
+Se a porta 80 ficou restrita ao seu IP no passo 3, abrir de novo para todos
+(o Certbot valida o domínio por ela):
+
+```bash
+ufw delete allow from <seu-ip> to any port 80 proto tcp
+ufw allow 'Nginx Full'
+```
+
+Trocar o `server_name _` pelo domínio e emitir o certificado:
+
+```bash
+sed -i 's/server_name _;/server_name <dominio>;/' /etc/nginx/sites-available/abl-prestadores
+nginx -t && systemctl reload nginx
+certbot --nginx -d <dominio> --redirect -m <email-do-administrador> --agree-tos -n
+```
+
+No `.env` (como `deploy`): `APP_URL=https://<dominio>` e `SESSION_SECURE_COOKIE=true`.
+Depois, `php artisan optimize && php artisan horizon:terminate`.
+
+**Conferência:**
+- `https://<dominio>` abre com cadeado e o login funciona;
+- `http://` redireciona para `https://`;
+- `systemctl list-timers | grep certbot` mostra a renovação automática;
+- `ufw status` mostra 22, 80 e 443.
+
+## 14. E-mail (recuperação de senha) — pendente
+
+1. No Brevo, autenticar o domínio do remetente. O Brevo mostra os registros a criar no DNS:
+   - SPF: TXT com `include:spf.brevo.com`, somado ao SPF existente, nunca um segundo registro SPF;
+   - DKIM;
+   - DMARC (`v=DMARC1; p=none; rua=mailto:<email>` no começo).
+2. `.env`: `MAIL_MAILER=smtp` e os demais `MAIL_*` conforme o arquivo de exemplo. Depois, `php artisan optimize`.
+3. Na tela de login, "Esqueci minha senha" com o administrador.
+
+**Conferência:**
+- o e-mail chega na **caixa de entrada** (não no spam) do Gmail e do Outlook;
+- nos cabeçalhos aparecem `spf=pass` e `dkim=pass`;
+- o link troca a senha.
+
+Fecha a pendência 1.4 da fatia 1.
+
+## 15. Usuários de homologação — pendente
 
 Com `HOMOLOGACAO_USUARIOS` preenchido no `.env` (`php artisan optimize` depois de mudar o `.env`):
 
@@ -198,12 +302,24 @@ A tabela com as senhas aparece uma vez. Enviar a cada pessoa por canal seguro
 
 **Conferência:** cada usuário entra e vê o menu do seu perfil (critério 1 do roteiro de validação).
 
-## 12. UAU
+## 16. Checklist final e liberação — pendente
 
-**Com o simulado** (`UAU_FAKE=true`, enquanto não houver credenciais): `php artisan uau:sincronizar` e
-conferir em Integrações. Os dados são fictícios; a ABL PRIME valida telas e fluxos, não os dados.
+- [ ] `https://` com cadeado, `http://` redireciona
+- [ ] `APP_URL` com `https://` e `SESSION_SECURE_COOKIE=true`
+- [ ] Faixa "Ambiente de homologação" visível
+- [ ] `supervisorctl status`: Horizon `RUNNING`; `horizon:status`: `running`
+- [ ] `schedule:list` com `uau:sincronizar` às 05:00; cron instalado
+- [ ] Administrador e um usuário por perfil criados; senhas entregues por canal seguro
+- [ ] Sincronização concluída (simulado ou UAU real) e sem falha no sino
+- [ ] Recuperação de senha chega na caixa de entrada
+- [ ] `APP_DEBUG=false`; `.env` com permissão 600; root sem login por SSH
+- [ ] Roteiro de validação entregue à ABL PRIME: [`docs/homologacao/roteiro-validacao.md`](../homologacao/roteiro-validacao.md)
 
-**Com o UAU real** (HTTPS, usuário técnico e token):
+---
+
+## 17. UAU real (depende do HTTPS da API do UAU, não do domínio)
+
+Com a URL HTTPS da API, o usuário técnico e o token (pendência P1):
 
 1. No `.env`: `UAU_FAKE=false`, `UAU_BASE_URL`, `UAU_LOGIN`, `UAU_SENHA`, `UAU_TOKEN_INTEGRACAO`.
 2. `php artisan optimize && php artisan horizon:terminate`: com a config em cache,
@@ -217,35 +333,7 @@ conferir em Integrações. Os dados são fictícios; a ABL PRIME valida telas e 
    Se der 401 na autenticação, testar `UAU_AUTHORIZATION_PREFIXO="Bearer "`.
 5. `php artisan uau:sincronizar` e acompanhar em Integrações até "Concluída".
 
-**Conferência:** empresas e obras aparecem nas telas; nenhuma falha sem solução no sino.
-
-## 13. E-mail (recuperação de senha)
-
-1. No Brevo, autenticar o domínio do remetente. O Brevo mostra os registros a criar no DNS:
-   - SPF: TXT com `include:spf.brevo.com`, somado ao SPF existente, nunca um segundo registro SPF;
-   - DKIM;
-   - DMARC (`v=DMARC1; p=none; rua=mailto:<email>` no começo).
-2. `.env`: `MAIL_*` conforme o arquivo de exemplo. Depois, `php artisan optimize`.
-3. Na tela de login, "Esqueci minha senha" com um usuário de homologação.
-
-**Conferência:**
-- o e-mail chega na **caixa de entrada** (não no spam) do Gmail e do Outlook;
-- nos cabeçalhos aparecem `spf=pass` e `dkim=pass`;
-- o link troca a senha.
-
-Fecha a pendência 1.4 da fatia 1.
-
-## 14. Checklist final
-
-- [ ] `https://` com cadeado, `http://` redireciona
-- [ ] Faixa "Ambiente de homologação" visível
-- [ ] `supervisorctl status`: Horizon `RUNNING`; `horizon:status`: `running`
-- [ ] `schedule:list` com `uau:sincronizar` às 05:00; cron instalado
-- [ ] Administrador e um usuário por perfil criados; senhas entregues por canal seguro
-- [ ] Sincronização concluída (simulado ou UAU real) e sem falha no sino
-- [ ] Recuperação de senha chega na caixa de entrada
-- [ ] `APP_DEBUG=false`; `.env` com permissão 600; root sem login por SSH
-- [ ] Roteiro de validação entregue à ABL PRIME: [`docs/homologacao/roteiro-validacao.md`](../homologacao/roteiro-validacao.md)
+**Conferência:** empresas e obras reais aparecem nas telas; nenhuma falha sem solução no sino.
 
 ## Deploys seguintes
 
@@ -267,7 +355,8 @@ mostra o quê. Nunca edite código direto no servidor.
 | --- | --- | --- |
 | Mudei o `.env` e nada mudou | Config em cache | `php artisan optimize && php artisan horizon:terminate` |
 | Fila parada, nada sincroniza | Horizon fora | `supervisorctl status`; `tail storage/logs/horizon.log` |
-| 419 ao enviar formulário | Sessão expirada ou acesso por `http://` | Entrar de novo por `https://` |
-| Login não mantém a sessão | Acesso sem HTTPS com `SESSION_SECURE_COOKIE=true` | Passo 8 |
+| 419 ao enviar formulário | Sessão expirada, ou `SESSION_SECURE_COOKIE=true` acessando por `http://` | Fase 1: `SESSION_SECURE_COOKIE=false`; fase 2: entrar por `https://` |
+| Login não mantém a sessão | Acesso sem HTTPS com `SESSION_SECURE_COOKIE=true` | Fase 1: passo 5; fase 2: passo 13 |
+| Página sem estilo ou links levando para outro endereço | `APP_URL` diferente do endereço usado | `APP_URL` igual ao endereço do navegador; `php artisan optimize` |
 | "Permission denied" em `storage/` | Arquivo criado pelo root | `chown -R deploy:deploy storage bootstrap/cache` |
 | Sincronização "Em andamento" há horas | Worker caiu no meio | Ela é dada como interrompida depois de 1 h; conferir o Horizon e pedir outra |
