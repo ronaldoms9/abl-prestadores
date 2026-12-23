@@ -1,7 +1,8 @@
 # Servidor de homologação — roteiro de instalação
 
 Do Ubuntu 24.04 zerado até a ABL PRIME entrar no sistema. Escrito para quem instala
-o servidor (fatia 9 da E1). A E6 repete este roteiro em produção, trocando `develop` por `main`.
+o servidor (fatia 9 da E1). A homologação sobe a branch `main`, que recebe cada entrega
+já fechada (hoje, só a E1). A E6 repete este roteiro em produção.
 
 Cada passo tem o comando e a **conferência**. Só siga para o próximo com a conferência ok.
 Os arquivos de configuração estão em [`infra/`](../../infra) e o deploy em [`deploy.sh`](../../deploy.sh).
@@ -29,7 +30,6 @@ add-apt-repository -y ppa:ondrej/php          # Ubuntu 24.04 traz o PHP 8.3; o p
 apt install -y nginx mysql-server redis-server supervisor certbot python3-certbot-nginx \
   php8.4-fpm php8.4-cli php8.4-mysql php8.4-redis php8.4-mbstring php8.4-xml php8.4-zip \
   php8.4-gd php8.4-curl php8.4-bcmath php8.4-intl php8.4-imagick
-curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt install -y nodejs
 ```
 
 Composer, conferindo a assinatura do instalador:
@@ -45,7 +45,6 @@ rm composer-setup.php
 **Conferência:**
 - `php -v` mostra 8.4;
 - `php -m` lista `redis`, `zip`, `gd`, `intl`;
-- `node -v` mostra 22;
 - `composer -V` responde.
 
 ## 2. Usuário `deploy`
@@ -106,7 +105,7 @@ mkdir -p /var/www/abl-prestadores && chown deploy:deploy /var/www/abl-prestadore
 su - deploy
 ssh-keygen -t ed25519 -C "deploy@homologacao" -f ~/.ssh/id_ed25519 -N ""
 cat ~/.ssh/id_ed25519.pub     # cadastrar como deploy key (somente leitura) no GitHub
-git clone -b develop git@github.com:<organizacao>/abl-prestadores.git /var/www/abl-prestadores
+git clone -b main git@github.com:<organizacao>/abl-prestadores.git /var/www/abl-prestadores
 cd /var/www/abl-prestadores
 cp .env.homologacao.example .env && chmod 600 .env
 nano .env                      # preencher os <...>; ver os comentários do arquivo
@@ -175,7 +174,7 @@ seguinte, o quadro "Sincronizações" da tela Integrações mostra uma "Agendada
 Como `deploy`, na pasta da aplicação:
 
 ```bash
-./deploy.sh
+./deploy.sh main
 php artisan db:seed --force        # permissões, perfis e o administrador (ADMIN_EMAIL)
 ```
 
@@ -250,10 +249,12 @@ Fecha a pendência 1.4 da fatia 1.
 
 ## Deploys seguintes
 
-Antes, na sua máquina: `vendor/bin/phpunit` verde na `develop`. No servidor, como `deploy`:
+Antes, na sua máquina: `vendor/bin/phpunit` verde na `main`, com o front-end compilado
+(`npm run production`) e commitado. O servidor não compila o front-end nem tem Node.
+No servidor, como `deploy`:
 
 ```bash
-cd /var/www/abl-prestadores && ./deploy.sh
+cd /var/www/abl-prestadores && ./deploy.sh main
 ```
 
 O site fica em manutenção durante o deploy e volta sozinho, mesmo se um passo falhar.
