@@ -5,6 +5,14 @@ planilha dos prestadores atuais e vê essas pessoas, as empresas e as obras
 trazidas do UAU, somente leitura, conciliadas todo dia. Cada chamada ao UAU
 aparece na tela de monitoramento. Nada é gravado no UAU.
 
+**Escopo ampliado em 25/12/2026, a pedido:** o cadastro de colaboradores entra na E1. Com ele
+vêm as fatias da E2 de que depende: modelo de dados (E2 fatia 1), cadastro de PF e PJ com
+responsável e dados bancários (fatia 2), equipes (fatia 2b) e colaboradores (fatia 2c). A
+`main` recebeu a `develop` no merge da fatia 2c (`6fe0487`) e a correção de índice
+`e4d0b99`. Continuam na E2: busca de CNPJ na BrasilAPI (fatia 3), busca e gravação no UAU
+(fatia 4), documentos (fatia 5), cargos e remuneração (fatia 6) e qualificações (fatia 7).
+As horas dessas fatias continuam contadas na E2. Critério 7 no roteiro de validação.
+
 Decisões desta entrega fechadas em 2026-10-15 (README, D1–D7). Endpoints
 confirmados no Swagger da instância da ABL PRIME (UAU API v1.0, 431 endpoints).
 

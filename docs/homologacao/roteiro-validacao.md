@@ -1,7 +1,7 @@
 # Roteiro de validação da Entrega 1 — Gestão de Prestadores
 
 Este roteiro serve para a equipe da ABL PRIME conferir a Entrega 1 no ambiente de
-homologação, antes de aprová-la. São 6 critérios, os mesmos combinados no plano da
+homologação, antes de aprová-la. São 7 critérios, os mesmos combinados no plano da
 entrega. Cada um traz os passos na tela, o resultado esperado e um espaço para anotar.
 
 **Endereço:** `https://pessoas.primedp.cloud`. Todas as telas mostram uma faixa amarela
@@ -15,9 +15,9 @@ Todos veem o "Dashboard". Além dele:
 | Perfil | O que deve ver no menu |
 | --- | --- |
 | Administrador | Tudo, inclusive Configurações (usuários, perfis, auditoria) |
-| RH | Pessoas (Pessoas físicas, Pessoas jurídicas, Carregar planilha), Empresas, Obras |
-| Gestor | Pessoas (Pessoas físicas, Pessoas jurídicas), Empresas, Obras |
-| Financeiro | Pessoas (Pessoas físicas, Pessoas jurídicas), Empresas, Obras, Integrações |
+| RH | Pessoas (Pessoas físicas, Pessoas jurídicas, Carregar planilha), Colaboradores, Equipes, Empresas, Obras |
+| Gestor | Pessoas (Pessoas físicas, Pessoas jurídicas), Colaboradores e Equipes (só as equipes que gere), Empresas, Obras |
+| Financeiro | Pessoas (Pessoas físicas, Pessoas jurídicas), Colaboradores, Equipes, Empresas, Obras, Integrações |
 | Colaborador | Nada além do Dashboard (o portal do colaborador chega na Entrega 5) |
 
 ---
@@ -139,6 +139,30 @@ ABL PRIME informar o significado de cada código. Depois disso, passa a mostrar 
 | --- | --- |
 | ☐ ok ☐ não ok | |
 
+## Critério 7 — Cadastro de pessoas, equipes e colaboradores
+
+**Quem faz:** RH; depois um Gestor.
+
+1. Em Pessoas físicas, abra uma pessoa trazida do UAU e edite o telefone. Cadastre também uma
+   pessoa física nova, com dados bancários.
+2. Em Pessoas jurídicas, abra uma PJ e defina a pessoa física responsável.
+3. Em Equipes, crie a equipe "Equipe de teste" e defina um gestor (um usuário com o perfil Gestor).
+4. Em Colaboradores, clique em "Novo colaborador": escolha a pessoa física, a PJ pela qual
+   ela presta serviço (o formulário sugere as PJs da carga da planilha), a empresa e a obra.
+5. No detalhe do colaborador, aba Equipes, inclua-o na "Equipe de teste" a partir de hoje.
+6. Entre com o Gestor da equipe e abra Colaboradores.
+
+**Esperado:**
+- as alterações aparecem no histórico da pessoa e do colaborador;
+- o colaborador nasce em "pré-admissão" (a admissão completa, com contrato, chega na Entrega 3);
+- a obra só lista as obras da empresa escolhida;
+- a mesma pessoa física não abre um segundo colaborador enquanto o primeiro está aberto;
+- o Gestor vê só os colaboradores das equipes que gere.
+
+| Resultado | Observação |
+| --- | --- |
+| ☐ ok ☐ não ok | |
+
 ---
 
 ## O que não faz parte desta entrega
@@ -149,11 +173,12 @@ Para não ser anotado como defeito:
 - **Sem aviso instantâneo do UAU.** O UAU da ABL PRIME não avisa o sistema quando algo muda
   (não oferece webhook). Por isso há a sincronização diária às 05:00 e o botão "Sincronizar agora".
 - **A obra faz o papel de centro de custo.**
-- **A busca de uma pessoa nova direto no UAU, pelo CPF/CNPJ, chega na Entrega 2.** Nesta entrega,
-  as pessoas entram pela planilha.
-- **Os cadastros não se editam.** As telas de pessoas, empresas e obras são só de consulta;
-  a edição de pessoas, o regime tributário e os documentos chegam na Entrega 2.
-- **Vínculo sugerido é só sugestão.** Aceitar ou descartar um vínculo chega na Entrega 2.
+- **A busca de uma pessoa nova direto no UAU, pelo CPF/CNPJ, e a consulta do CNPJ na Receita
+  chegam na Entrega 2.** Nesta entrega, a pessoa entra pela planilha ou é digitada no cadastro.
+- **Empresas e obras são só de consulta**: vêm do UAU.
+- **Chegam na Entrega 2:** cargos e remuneração (o cargo do colaborador é opcional até lá),
+  documentos com validade e qualificações.
+- **Edições feitas aqui não vão para o UAU.** A gravação de pessoas no UAU chega depois.
 
 ## Aprovação
 
