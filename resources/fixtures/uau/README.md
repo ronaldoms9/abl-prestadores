@@ -11,6 +11,7 @@ aqui dados reais de pessoas (LGPD).
 | `empresas-ativas.json` | `Empresa/ObterEmpresasAtivas` | 3 empresas; a 2 tem CNPJ começando em 0 |
 | `obras-ativas.json` | `Obras/ObterObrasAtivas` | `OB01` nas empresas 1 e 2; `OB02` com data final vazia do .NET (`0001-01-01`); `OB09` de uma empresa (7) que não está em `empresas-ativas` |
 | `pessoas/<cpf ou cnpj>.json` | `Pessoas/ConsultarDadosPessoaPorCpfCnpjEStatus` | um arquivo por documento, só dígitos; documento sem arquivo = pessoa não encontrada |
+| `pessoas-alteradas.json` | `Pessoas/ConsultarPessoasPorCondicao` (`dataalt_pes >= ...`) | 3 pessoas com `DataAlteracaoPessoa`: a PF `52998224725` (24/12), a PJ `27543198000106` com CNPJ mascarado (20/12) e o CPF `11144477735`, que não está no sistema; duas com `LoginPessoa` e `SenhaLoginPessoa`, que nunca podem ir para o log. O simulado devolve as linhas a partir da data pedida (fatia 6b) |
 | `versao.json` | `ConfigGerais/RetornarVersaoWS` | versão simulada |
 
 Pessoas:

@@ -14,6 +14,7 @@ use App\Integrations\Uau\Jobs\ImportarEmpresasJob;
 use App\Integrations\Uau\Jobs\ImportarObrasJob;
 use App\Integrations\Uau\Jobs\ImportarPessoaJob;
 use App\Integrations\Uau\OperacaoUau;
+use App\Integrations\Uau\UauGateway;
 use App\Models\Empresa;
 use App\Models\IntegracaoLog;
 use App\Models\Obra;
@@ -112,7 +113,7 @@ class JobsUauTest extends TestCase
 
         Queue::fake();
 
-        (new ConciliarPessoasJob())->handle();
+        (new ConciliarPessoasJob())->handle(app(UauGateway::class));
 
         Queue::assertPushed(ImportarPessoaJob::class, 3);
         Queue::assertPushed(ImportarPessoaJob::class, fn ($job) => $job->documento === '52998224725');

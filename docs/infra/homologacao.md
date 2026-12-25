@@ -317,7 +317,13 @@ Com a URL HTTPS da API, o usuário técnico e o token (pendência P1):
    - **D4.8:** o `Authorization` sem "Bearer" funciona.
 
    Se der 401 na autenticação, testar `UAU_AUTHORIZATION_PREFIXO="Bearer "`.
-5. `php artisan uau:sincronizar` e acompanhar em Integrações até "Concluída".
+5. `php artisan uau:sincronizar --completa` e acompanhar em Integrações até "Concluída".
+6. Conciliação só das alteradas (fatia 6b), no dia seguinte ou com "Sincronizar agora":
+   - em Integrações, a chamada "Pessoas alteradas" tem sucesso. Se o UAU recusar a data,
+     trocar `UAU_PESSOAS_ALTERADAS_FORMATO_DATA` (ex.: `Y-m-d`) e rodar `php artisan optimize`;
+   - no UAU, trocar **só o telefone** de uma pessoa do sistema e sincronizar. Se a mudança
+     não aparecer, o telefone não altera a data da pessoa no UAU: ela chega na varredura
+     completa de domingo. Registrar o resultado no painel.
 
 **Conferência:** empresas e obras reais aparecem nas telas; nenhuma falha sem solução no sino.
 

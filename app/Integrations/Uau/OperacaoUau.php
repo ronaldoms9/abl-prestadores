@@ -10,6 +10,7 @@ enum OperacaoUau: string
     case EmpresasAtivas = 'empresas-ativas';
     case ObrasAtivas = 'obras-ativas';
     case PessoaPorDocumento = 'pessoa-por-documento';
+    case PessoasAlteradas = 'pessoas-alteradas';
 
     public function rotulo(): string
     {
@@ -19,6 +20,7 @@ enum OperacaoUau: string
             self::EmpresasAtivas => 'Empresas ativas',
             self::ObrasAtivas => 'Obras ativas',
             self::PessoaPorDocumento => 'Pessoa por CPF/CNPJ',
+            self::PessoasAlteradas => 'Pessoas alteradas',
         };
     }
 }

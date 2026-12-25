@@ -9,6 +9,7 @@ use App\Integrations\Uau\Data\PessoaUau;
 use App\Integrations\Uau\Exceptions\UauException;
 use App\Support\Documento;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
@@ -79,6 +80,31 @@ class FakeUauClient implements UauGateway
         );
     }
 
+    /** As linhas de pessoas-alteradas.json com DataAlteracaoPessoa a partir de $desde (D6b.8). */
+    public function documentosAlteradosDesde(CarbonInterface $desde): array
+    {
+        $dia = $desde->format('Y-m-d');
+
+        return $this->executar(
+            OperacaoUau::PessoasAlteradas,
+            'Pessoas/ConsultarPessoasPorCondicao',
+            ['condicaoConsultarPessoa' => sprintf("dataalt_pes >= '%s'", $desde->format(config('uau.pessoas_alteradas.formato_data', 'Ymd')))],
+            'pessoas-alteradas.json',
+            fn ($json) => UauClient::documentosDe(self::alteradasDesde($json, $dia)),
+            obrigatorio: false,
+            resumo: fn ($json) => UauClient::resumoDePessoas(self::alteradasDesde($json, $dia)),
+        );
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function alteradasDesde(mixed $json, string $dia): array
+    {
+        return array_values(array_filter(
+            RespostaUau::linhas($json),
+            fn ($linha) => substr((string) RespostaUau::valor($linha, 'DataAlteracaoPessoa'), 0, 10) >= $dia,
+        ));
+    }
+
     public function versao(): string
     {
         return $this->executar(OperacaoUau::Versao, 'ConfigGerais/RetornarVersaoWS', null, 'versao.json', fn ($json) => (string) $json);
@@ -107,8 +133,11 @@ class FakeUauClient implements UauGateway
         ));
     }
 
-    /** @param  Closure(mixed $json): mixed  $interpretar */
-    private function executar(OperacaoUau $operacao, string $rota, ?array $payload, string $arquivo, Closure $interpretar, bool $obrigatorio = true): mixed
+    /**
+     * @param  Closure(mixed $json): mixed  $interpretar
+     * @param  (Closure(mixed $json): array)|null  $resumo  O que o log guarda no lugar da resposta, como no UauClient.
+     */
+    private function executar(OperacaoUau $operacao, string $rota, ?array $payload, string $arquivo, Closure $interpretar, bool $obrigatorio = true, ?Closure $resumo = null): mixed
     {
         $this->estado->chamadas[] = ['operacao' => $operacao, 'argumentos' => $payload, 'contexto' => $this->contexto];
         $inicio = CarbonImmutable::now();
@@ -122,7 +151,7 @@ class FakeUauClient implements UauGateway
 
         $json = $this->ler($arquivo, $obrigatorio);
         $resultado = $interpretar($json);
-        $this->registrar($operacao, $rota, $payload, $json, 200, StatusIntegracao::Sucesso, null, $inicio);
+        $this->registrar($operacao, $rota, $payload, $resumo === null ? $json : $resumo($json), 200, StatusIntegracao::Sucesso, null, $inicio);
 
         return $resultado;
     }

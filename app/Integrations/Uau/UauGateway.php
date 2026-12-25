@@ -5,6 +5,7 @@ namespace App\Integrations\Uau;
 use App\Integrations\Uau\Data\EmpresaUau;
 use App\Integrations\Uau\Data\ObraUau;
 use App\Integrations\Uau\Data\PessoaUau;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -24,6 +25,14 @@ interface UauGateway
 
     /** Pessoa ativa ou inativa pelo CPF/CNPJ (com ou sem máscara); null quando não existe. */
     public function pessoaPorDocumento(string $documento): ?PessoaUau;
+
+    /**
+     * CPFs e CNPJs (só dígitos) das pessoas alteradas no UAU a partir do dia
+     * $desde (inclusive), pela data de alteração da pessoa (dataalt_pes). Fatia 6b.
+     *
+     * @return list<string>
+     */
+    public function documentosAlteradosDesde(CarbonInterface $desde): array;
 
     /** Versão do web service do UAU; usada pelo uau:ping para validar as credenciais. */
     public function versao(): string;
