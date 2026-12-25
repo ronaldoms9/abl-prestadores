@@ -51,6 +51,14 @@ interface UauGateway
      */
     public function processosPagamento(int $empresa, string $obra, CarbonInterface $de, CarbonInterface $ate): array;
 
+    /**
+     * CPFs e CNPJs (só dígitos) das pessoas alteradas no UAU a partir do dia
+     * $desde (inclusive), pela data de alteração da pessoa (dataalt_pes). Fatia 6b.
+     *
+     * @return list<string>
+     */
+    public function documentosAlteradosDesde(CarbonInterface $desde): array;
+
     /** Versão do web service do UAU; usada pelo uau:ping para validar as credenciais. */
     public function versao(): string;
 

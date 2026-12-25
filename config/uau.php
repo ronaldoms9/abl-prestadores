@@ -58,7 +58,8 @@ return [
     'campos_ocultos' => [
         'senha', 'senhauauweb', 'loguinuauweb', 'dadosbancarios',
         'token', 'authorization', 'x-integration-authorization',
-        'senha_pes', 'login_pes',
+        // Login e senha do portal do UAU em Pessoas/ConsultarPessoasPorCondicao (fatia 6b).
+        'senhaloginpessoa', 'loginpessoa', 'senha_pes', 'login_pes',
     ],
 
     // Dados de exemplo do FakeUauClient (fictícios; ver o README da pasta).
@@ -77,9 +78,19 @@ return [
         'disco' => env('UAU_PLANILHA_DISCO', 'local'),
     ],
 
-    // Conciliação diária completa (fatia 6), no fuso APP_TIMEZONE.
+    // Conciliação diária (fatia 6), no fuso APP_TIMEZONE. Nos dias comuns, só as
+    // pessoas alteradas no UAU; no dia da varredura (0 = domingo ... 6 = sábado),
+    // todas as pessoas do sistema (fatia 6b).
     'sincronizacao' => [
         'horario' => env('UAU_SINCRONIZACAO_HORARIO', '05:00'),
+        'dia_completa' => (int) env('UAU_SINCRONIZACAO_DIA_COMPLETA', 0),
+    ],
+
+    // Pessoas alteradas (Pessoas/ConsultarPessoasPorCondicao, condição dataalt_pes >= data).
+    // 'Ymd' (AAAAMMDD) é lido igual pelo SQL Server em qualquer idioma. Provisório:
+    // confirmar com o UAU real; trocar aqui se ele recusar.
+    'pessoas_alteradas' => [
+        'formato_data' => env('UAU_PESSOAS_ALTERADAS_FORMATO_DATA', 'Ymd'),
     ],
 
     // Significado dos códigos de Status_obr (código => rótulo). Pendente da ABL PRIME:

@@ -1,0 +1,35 @@
+[
+    {
+        "CodigoPessoa": 1001,
+        "NomePessoa": "Maria Exemplo da Silva",
+        "TipoPessoa": 0,
+        "CpfPessoa": "52998224725",
+        "DataAlteracaoPessoa": "2026-12-24T10:15:00",
+        "EmailPessoa": "maria.exemplo@exemplo.test",
+        "LoginPessoa": "mariaweb",
+        "SenhaLoginPessoa": "segredo-portal-789",
+        "AtivoInativo": 0
+    },
+    {
+        "CodigoPessoa": 1003,
+        "NomePessoa": "Prestadora Exemplo Ltda",
+        "TipoPessoa": 1,
+        "CpfPessoa": "27.543.198/0001-06",
+        "DataAlteracaoPessoa": "2026-12-20T08:00:00",
+        "EmailPessoa": "contato@prestadora.exemplo.test",
+        "LoginPessoa": null,
+        "SenhaLoginPessoa": null,
+        "AtivoInativo": 0
+    },
+    {
+        "CodigoPessoa": 2050,
+        "NomePessoa": "Cliente Exemplo Que Nao E Prestador",
+        "TipoPessoa": 0,
+        "CpfPessoa": "11144477735",
+        "DataAlteracaoPessoa": "2026-12-24T16:40:00",
+        "EmailPessoa": "cliente@exemplo.test",
+        "LoginPessoa": "clienteweb",
+        "SenhaLoginPessoa": "segredo-portal-456",
+        "AtivoInativo": 0
+    }
+]

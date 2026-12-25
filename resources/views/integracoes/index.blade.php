@@ -27,12 +27,13 @@
                             <div class="table-responsive">
                                 <table class="table table-sm mb-0">
                                     <thead>
-                                        <tr><th>Origem</th><th>Pedida por</th><th>Início</th><th>Fim</th><th>Situação</th></tr>
+                                        <tr><th>Origem</th><th>Tipo</th><th>Pedida por</th><th>Início</th><th>Fim</th><th>Situação</th></tr>
                                     </thead>
                                     <tbody>
                                         @foreach ($sincronizacoes as $sincronizacao)
                                             <tr>
                                                 <td>{{ $sincronizacao->origem->rotulo() }}</td>
+                                                <td class="text-nowrap">{{ $sincronizacao->tipo() }}</td>
                                                 <td>{{ $sincronizacao->criadoPor?->name ?? '—' }}</td>
                                                 <td class="text-nowrap">{{ $sincronizacao->iniciada_em->format('d/m/Y H:i') }}</td>
                                                 <td class="text-nowrap">{{ $sincronizacao->concluida_em?->format('d/m/Y H:i') ?? '—' }}</td>

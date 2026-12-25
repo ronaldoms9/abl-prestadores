@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\ModoSincronizacao;
 use App\Enums\OrigemSincronizacao;
 use App\Enums\StatusSincronizacao;
 use App\Models\Sincronizacao;
@@ -18,11 +19,18 @@ class SincronizacaoFactory extends Factory
     {
         return [
             'origem' => OrigemSincronizacao::Agendada,
+            'modo' => ModoSincronizacao::Completa,
+            'alteradas_desde' => null,
             'status' => StatusSincronizacao::Concluida,
             'iniciada_em' => now()->subMinutes(5),
             'concluida_em' => now(),
             'erro' => null,
         ];
+    }
+
+    public function alteradas(string $desde): static
+    {
+        return $this->state(fn () => ['modo' => ModoSincronizacao::Alteradas, 'alteradas_desde' => $desde]);
     }
 
     public function emAndamento(): static

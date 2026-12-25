@@ -263,6 +263,30 @@ class FakeUauClient implements UauGateway
         ];
     }
 
+    /** As linhas de pessoas-alteradas.json com DataAlteracaoPessoa a partir de $desde (D6b.8). */
+    public function documentosAlteradosDesde(CarbonInterface $desde): array
+    {
+        $dia = $desde->format('Y-m-d');
+
+        return $this->executar(
+            OperacaoUau::PessoasAlteradas,
+            'Pessoas/ConsultarPessoasPorCondicao',
+            ['condicaoConsultarPessoa' => sprintf("dataalt_pes >= '%s'", $desde->format(config('uau.pessoas_alteradas.formato_data', 'Ymd')))],
+            fn () => $this->ler('pessoas-alteradas.json', obrigatorio: false),
+            fn ($json) => UauClient::documentosDe(self::alteradasDesde($json, $dia)),
+            resumo: fn ($json) => UauClient::resumoDePessoas(self::alteradasDesde($json, $dia)),
+        );
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function alteradasDesde(mixed $json, string $dia): array
+    {
+        return array_values(array_filter(
+            RespostaUau::linhas($json),
+            fn ($linha) => substr((string) RespostaUau::valor($linha, 'DataAlteracaoPessoa'), 0, 10) >= $dia,
+        ));
+    }
+
     public function versao(): string
     {
         return $this->executar(OperacaoUau::Versao, 'ConfigGerais/RetornarVersaoWS', null, fn () => $this->ler('versao.json'), fn ($json) => (string) $json);
@@ -294,8 +318,9 @@ class FakeUauClient implements UauGateway
     /**
      * @param  Closure(): mixed  $responder  O corpo que o "UAU" devolve.
      * @param  Closure(mixed $json): mixed  $interpretar
+     * @param  (Closure(mixed $json): array)|null  $resumo  O que o log guarda no lugar da resposta, como no UauClient.
      */
-    private function executar(OperacaoUau $operacao, string $rota, ?array $payload, Closure $responder, Closure $interpretar): mixed
+    private function executar(OperacaoUau $operacao, string $rota, ?array $payload, Closure $responder, Closure $interpretar, ?Closure $resumo = null): mixed
     {
         $this->estado->chamadas[] = ['operacao' => $operacao, 'argumentos' => $payload, 'contexto' => $this->contexto];
         $inicio = CarbonImmutable::now();
@@ -318,7 +343,7 @@ class FakeUauClient implements UauGateway
             throw $e;
         }
 
-        $this->registrar($operacao, $rota, $payload, $json, 200, StatusIntegracao::Sucesso, null, $inicio);
+        $this->registrar($operacao, $rota, $payload, $resumo === null ? $json : $resumo($json), 200, StatusIntegracao::Sucesso, null, $inicio);
 
         return $resultado;
     }
