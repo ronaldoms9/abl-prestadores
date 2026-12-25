@@ -109,7 +109,8 @@ Código em `app/Integrations/Uau/`. Tudo passa pela interface `UauGateway`.
   (fatia 7b), com filtro de tipo; as antigas `pessoas/fisicas` e `pessoas/juridicas` redirecionam.
   A busca entende documento com ou sem máscara pelo começo (`529.982` acha `52998224725`)
   e, com letras, procura no nome. O rótulo do status da obra vem de
-  `config('uau.status_obra')`; enquanto a ABL PRIME não explicar os códigos, aparece "Código N".
+  `config('uau.status_obra')`, preenchido de forma provisória pela ordem do manual do UAU
+  (0 Andamento a 4 Cancelada; falta a confirmação da ABL PRIME, P5); código fora do mapa aparece como "Código N".
 - **Carga por planilha** (botão Carregar planilha da tela Pessoas, permissão `pessoa-importar`):
   colunas `cpf` e `cnpj`, até `UAU_PLANILHA_MAX_LINHAS` linhas (2000). Cabeçalho errado
   recusa o arquivo; dígito verificador errado marca a linha sem consultar o UAU. As
