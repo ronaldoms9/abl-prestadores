@@ -95,9 +95,15 @@ return [
         'formato_data' => env('UAU_PESSOAS_ALTERADAS_FORMATO_DATA', 'Ymd'),
     ],
 
-    // Significado dos códigos de Status_obr (código => rótulo). Pendente da ABL PRIME:
-    // vazio, a tela de obras mostra "Código N". Preencher não exige mudar código.
+    // Significado dos códigos de Status_obr (código => rótulo). Código fora do mapa
+    // aparece como "Código N". PROVISÓRIO (25/12/2026): a ordem das situações do
+    // cadastro de obras no manual do UAU, a partir de 0; a ABL PRIME não confirmou
+    // (P5). Conferir uma obra de código 3 no UAU: se não for Paralisada, corrigir aqui.
     'status_obra' => [
-        // 0 => 'Em andamento',
+        0 => 'Andamento',
+        1 => 'Fim financeiro',
+        2 => 'Travada/oculta',
+        3 => 'Paralisada',
+        4 => 'Cancelada',
     ],
 ];

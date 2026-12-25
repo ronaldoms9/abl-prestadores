@@ -70,11 +70,20 @@ class EmpresaObraTelaTest extends TestCase
     {
         $obra = Obra::factory()->create(['status_uau' => 1]);
 
+        config(['uau.status_obra' => []]);
         $this->assertSame('Código 1', $this->linhas('obra.index', [])[0]['status_uau']);
 
         config(['uau.status_obra' => [1 => 'Em andamento']]);
         $this->assertSame('Em andamento', $this->linhas('obra.index', [])[0]['status_uau']);
         $this->actingAs($this->usuario)->get(route('obra.show', $obra->id))->assertSee('Em andamento');
+    }
+
+    public function test_mapa_padrao_segue_a_ordem_do_manual_do_uau(): void
+    {
+        $this->assertSame([0 => 'Andamento', 1 => 'Fim financeiro', 2 => 'Travada/oculta', 3 => 'Paralisada', 4 => 'Cancelada'], config('uau.status_obra'));
+
+        Obra::factory()->create(['status_uau' => 3]);
+        $this->assertSame('Paralisada', $this->linhas('obra.index', [])[0]['status_uau']);
     }
 
     public function test_obra_de_empresa_excluida_ainda_mostra_a_empresa(): void
