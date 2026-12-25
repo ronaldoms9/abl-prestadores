@@ -96,6 +96,7 @@ class PermissoesRotasTest extends TestCase
             'importacao-pessoa.modelo' => ['GET', 'importacao-pessoa.modelo', [], 'pessoa-importar', 200],
             'importacao-pessoa.store' => ['POST', 'importacao-pessoa.store', [], 'pessoa-importar', null],
             'importacao-pessoa.show' => ['GET', 'importacao-pessoa.show', [':importacao'], 'pessoa-importar', 200],
+            'importacao-pessoa.reprocessar' => ['POST', 'importacao-pessoa.reprocessar', [':importacao'], 'pessoa-importar', null],
 
             'integracao.index' => ['GET', 'integracao.index', [], 'integracao-list', 200],
             'integracao.show' => ['GET', 'integracao.show', [':integracao'], 'integracao-list', 200],

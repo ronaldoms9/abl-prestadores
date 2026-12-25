@@ -5,7 +5,6 @@ namespace App\Actions\Pessoas;
 use App\Enums\ResultadoImportacao;
 use App\Enums\StatusImportacao;
 use App\Imports\PlanilhaPessoas;
-use App\Integrations\Uau\Jobs\ProcessarImportacaoPessoasJob;
 use App\Models\ImportacaoPessoa;
 use App\Support\Auditoria;
 use Illuminate\Http\UploadedFile;
@@ -63,9 +62,10 @@ class CarregarPlanilha
             throw $e;
         }
 
-        ProcessarImportacaoPessoasJob::dispatch($importacao->id);
+        // Fila fora do ar: a carga fica gravada como Falhou, com o botão Reprocessar (D5c.4).
+        ReprocessarCarga::despachar($importacao);
 
-        return $importacao;
+        return $importacao->refresh();
     }
 
     /**

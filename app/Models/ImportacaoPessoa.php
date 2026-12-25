@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 class ImportacaoPessoa extends Model
 {
@@ -43,6 +44,26 @@ class ImportacaoPessoa extends Model
     public function emAndamento(): bool
     {
         return in_array($this->status, [StatusImportacao::Pendente, StatusImportacao::Processando], true);
+    }
+
+    /**
+     * Última alteração da carga ou de uma de suas linhas, que são gravadas assim
+     * que voltam do UAU (D5c.1 da fatia 5c).
+     */
+    public function ultimaAtividade(): Carbon
+    {
+        $linha = $this->linhas()->max('updated_at');
+
+        return $linha !== null && Carbon::parse($linha)->greaterThan($this->updated_at)
+            ? Carbon::parse($linha)
+            : $this->updated_at;
+    }
+
+    /** Em andamento, mas sem nada acontecer há uau.planilha.parada_minutos. */
+    public function parada(): bool
+    {
+        return $this->emAndamento()
+            && $this->ultimaAtividade()->lessThan(now()->subMinutes(max(1, (int) config('uau.planilha.parada_minutos', 15))));
     }
 
     /**

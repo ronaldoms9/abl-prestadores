@@ -60,6 +60,7 @@ class Auditoria
         'equipe-gestor-adicionado' => 'Gestor adicionado à equipe',
         'equipe-gestor-encerrado' => 'Gestor retirado da equipe',
         'planilha-carregada' => 'Planilha carregada',
+        'planilha-reprocessada' => 'Carga de planilha reprocessada',
         'sincronizacao-solicitada' => 'Sincronização solicitada',
         'integracao-reprocessada' => 'Integração reprocessada',
     ];
