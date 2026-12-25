@@ -9,8 +9,8 @@ O roteiro tem duas fases:
 - **Fase 1 — sem domínio (passos 1 a 11).** O sistema sobe pelo IP da VPS, em HTTP, só
   para a equipe técnica conferir. Sem HTTPS, a senha trafega aberta: use só senhas de
   teste e não divulgue o endereço.
-- **Fase 2 — com domínio (passos 12 a 16).** HTTPS, e-mail, usuários da ABL PRIME e
-  liberação, no domínio de homologação **`pessoas.primedp.cloud`**.
+- **Fase 2 — com o domínio `pessoas.primedp.cloud` (passos 12 a 16).** HTTPS, e-mail,
+  usuários da ABL PRIME e liberação.
 
 O UAU real (passo 17) não depende do domínio, e sim do HTTPS da API do UAU (P1).
 
@@ -26,9 +26,9 @@ O que você preenche aparece como `<...>`.
 | Chave de deploy (somente leitura) no repositório do GitHub | Quem administra o repositório | 1 | 5 |
 | `main` e `develop` com push feito no GitHub | Equipe de desenvolvimento | 1 | 5 |
 | E-mail do administrador | ABL PRIME | 1 | 5 e 10 |
-| Domínio de homologação: `pessoas.primedp.cloud`, apontando para o IP da VPS (registro A) | ABL PRIME | 2 | 12 |
-| Conta no Brevo e acesso ao DNS do domínio do remetente (SPF/DKIM) | ABL PRIME | 2 | 14 |
-| Um e-mail por perfil (RH, Gestor, Financeiro, Colaborador) | ABL PRIME | 2 | 15 |
+| Domínio `pessoas.primedp.cloud` (registrado) apontando para o IP da VPS (registro A) | ABL PRIME | 2 | 12 |
+| **Pendente:** conta no Brevo e acesso ao DNS de `primedp.cloud` (SPF/DKIM/DMARC) | ABL PRIME | 2 | 14 |
+| **Pendente:** um e-mail por perfil (RH, Gestor, Financeiro, Colaborador) | ABL PRIME | 2 | 15 |
 | URL HTTPS da UAU API de homologação, usuário técnico (até 8 caracteres), senha e token de integração | ABL PRIME / Globaltec | — | 17 (sem eles, roda com o simulado) |
 
 ---
@@ -231,26 +231,28 @@ Com `UAU_FAKE=true`: `php artisan uau:sincronizar` e conferir em Integrações a
 
 ---
 
-# Fase 2 — com domínio
+# Fase 2 — com o domínio `pessoas.primedp.cloud`
 
-Domínio de homologação: **`pessoas.primedp.cloud`**.
+O sistema fica em `https://pessoas.primedp.cloud`. O DNS é editado na zona de
+`primedp.cloud`, no painel de onde o domínio foi registrado.
 
 ## 12. DNS
 
-Na zona DNS de `primedp.cloud`, criar o registro:
+Na zona de `primedp.cloud`, criar o registro:
 
 | Tipo | Nome | Valor | TTL |
 | --- | --- | --- | --- |
 | A | `pessoas` | `<ip-da-vps>` | 3600 (ou o padrão) |
 
-Se houver um registro **AAAA** (IPv6) para `pessoas` apontando para outro servidor, apagar:
-o Certbot falha se o IPv6 apontar para outro lugar.
+Se já existir um registro `pessoas` (A, AAAA ou CNAME), apagá-lo antes. Não criar AAAA
+se a VPS não tiver IPv6 configurado no Nginx: o Certbot pode validar pelo IPv6 e falhar.
 
-**Conferência:** `dig +short pessoas.primedp.cloud` (ou `nslookup pessoas.primedp.cloud`) responde o IP da VPS.
+**Conferência** (de qualquer máquina): `dig +short pessoas.primedp.cloud` responde o IP da
+VPS. A propagação leva de minutos a algumas horas; o passo 13 só funciona depois dela.
 
 ## 13. Nginx com o domínio e HTTPS
 
-Trocar o `server_name _` pelo domínio e emitir o certificado:
+Como root, trocar o `server_name _` pelo domínio e emitir o certificado:
 
 ```bash
 sed -i 's/server_name _;/server_name pessoas.primedp.cloud;/' /etc/nginx/sites-available/abl-prestadores
@@ -258,31 +260,44 @@ nginx -t && systemctl reload nginx
 certbot --nginx -d pessoas.primedp.cloud --redirect -m <email-do-administrador> --agree-tos -n
 ```
 
-No `.env` (como `deploy`): `APP_URL=https://pessoas.primedp.cloud` e `SESSION_SECURE_COOKIE=true`.
+No `.env` (como `deploy`):
+
+```ini
+APP_URL=https://pessoas.primedp.cloud
+SESSION_SECURE_COOKIE=true
+```
+
 Depois, `php artisan optimize && php artisan horizon:terminate`.
 
 **Conferência:**
 - `https://pessoas.primedp.cloud` abre com cadeado e o login funciona;
-- `http://` redireciona para `https://`;
-- `systemctl list-timers | grep certbot` mostra a renovação automática.
+- `curl -I http://pessoas.primedp.cloud` responde `301` para `https://`;
+- `systemctl list-timers | grep certbot` mostra a renovação automática;
+- `certbot renew --dry-run` termina sem erro.
 
-## 14. E-mail (recuperação de senha)
+## 14. E-mail (recuperação de senha) — pendente
 
-1. No Brevo, autenticar o domínio do remetente. O Brevo mostra os registros a criar no DNS:
-   - SPF: TXT com `include:spf.brevo.com`, somado ao SPF existente, nunca um segundo registro SPF;
-   - DKIM;
-   - DMARC (`v=DMARC1; p=none; rua=mailto:<email>` no começo).
-2. `.env`: `MAIL_MAILER=smtp` e os demais `MAIL_*` conforme o arquivo de exemplo. Depois, `php artisan optimize`.
+Pendente da conta no Brevo. O remetente é `nao-responda@primedp.cloud`.
+
+1. No Brevo, em Remetentes e domínios, adicionar o domínio `primedp.cloud`. O Brevo mostra
+   os registros a criar na zona de `primedp.cloud`:
+   - SPF: TXT em `@` com `v=spf1 include:spf.brevo.com ~all`. Se já houver um SPF (por
+     exemplo, do e-mail do provedor), acrescentar `include:spf.brevo.com` a ele, nunca
+     criar um segundo registro SPF;
+   - DKIM e o código de verificação do Brevo, como ele indicar;
+   - DMARC: TXT em `_dmarc` com `v=DMARC1; p=none; rua=mailto:<email-do-administrador>` no começo.
+2. `.env`: `MAIL_MAILER=smtp`, `MAIL_FROM_ADDRESS=nao-responda@primedp.cloud` e os demais
+   `MAIL_*` conforme o arquivo de exemplo. Depois, `php artisan optimize`.
 3. Na tela de login, "Esqueci minha senha" com o administrador.
 
 **Conferência:**
 - o e-mail chega na **caixa de entrada** (não no spam) do Gmail e do Outlook;
 - nos cabeçalhos aparecem `spf=pass` e `dkim=pass`;
-- o link troca a senha.
+- o link troca a senha e abre em `https://pessoas.primedp.cloud`.
 
 Fecha a pendência 1.4 da fatia 1.
 
-## 15. Usuários de homologação
+## 15. Usuários de homologação — pendente (e-mails por perfil)
 
 Com `HOMOLOGACAO_USUARIOS` preenchido no `.env` (`php artisan optimize` depois de mudar o `.env`):
 
@@ -297,8 +312,8 @@ A tabela com as senhas aparece uma vez. Enviar a cada pessoa por canal seguro
 
 ## 16. Checklist final e liberação
 
-- [ ] `https://` com cadeado, `http://` redireciona
-- [ ] `APP_URL` com `https://` e `SESSION_SECURE_COOKIE=true`
+- [ ] `https://pessoas.primedp.cloud` com cadeado, `http://` redireciona
+- [ ] `APP_URL=https://pessoas.primedp.cloud` e `SESSION_SECURE_COOKIE=true`
 - [ ] Faixa "Ambiente de homologação" visível
 - [ ] `supervisorctl status`: Horizon `RUNNING`; `horizon:status`: `running`
 - [ ] `schedule:list` com `uau:sincronizar` às 05:00; cron instalado
