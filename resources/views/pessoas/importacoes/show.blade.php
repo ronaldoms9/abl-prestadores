@@ -29,7 +29,7 @@
                                 <button type="button" id="reprocessar" class="btn btn-warning btn-sm ms-2"
                                         data-url="{{ route('importacao-pessoa.reprocessar', $importacao->id) }}">Reprocessar</button>
                             @endif
-                            <a href="{{ route('importacao-pessoa.index') }}" class="btn btn-link btn-sm">Voltar</a>
+                            <a href="{{ route('pessoa.index') }}" class="btn btn-link btn-sm">Voltar</a>
                         </div>
                     </div>
                     <div class="card-body">

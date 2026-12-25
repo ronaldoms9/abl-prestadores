@@ -17,11 +17,9 @@
 
 return [
     ['titulo' => 'Dashboard', 'icone' => 'bi bi-speedometer', 'rota' => 'home', 'ativo' => ['home', 'main', 'dashboard']],
-    ['titulo' => 'Pessoas', 'icone' => 'bi bi-people', 'itens' => [
-        ['titulo' => 'Pessoas físicas', 'rota' => 'pessoa-fisica.index', 'permissao' => 'pessoa-list'],
-        ['titulo' => 'Pessoas jurídicas', 'rota' => 'pessoa-juridica.index', 'permissao' => 'pessoa-list'],
-        ['titulo' => 'Carregar planilha', 'rota' => 'importacao-pessoa.index', 'permissao' => 'pessoa-importar'],
-    ]],
+    // Tela única de PF e PJ, com a carga por planilha (fatia 7b).
+    ['titulo' => 'Pessoas', 'icone' => 'bi bi-people', 'rota' => 'pessoa.index', 'permissao' => 'pessoa-list',
+        'ativo' => ['pessoa.*', 'pessoa-fisica.*', 'pessoa-juridica.*', 'importacao-pessoa.*']],
     ['titulo' => 'Colaboradores', 'icone' => 'bi bi-person-badge', 'rota' => 'colaborador.index', 'permissao' => 'colaborador-list'],
     ['titulo' => 'Equipes', 'icone' => 'bi bi-diagram-3', 'rota' => 'equipe.index', 'permissao' => 'equipe-list'],
     ['titulo' => 'Empresas', 'icone' => 'bi bi-building', 'rota' => 'empresa.index', 'permissao' => 'empresa-list'],
