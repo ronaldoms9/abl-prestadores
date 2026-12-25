@@ -15,9 +15,9 @@ Todos veem o "Dashboard". Além dele:
 | Perfil | O que deve ver no menu |
 | --- | --- |
 | Administrador | Tudo, inclusive Configurações (usuários, perfis, auditoria) |
-| RH | Pessoas (Pessoas físicas, Pessoas jurídicas, Carregar planilha), Colaboradores, Equipes, Empresas, Obras |
-| Gestor | Pessoas (Pessoas físicas, Pessoas jurídicas), Colaboradores e Equipes (só as equipes que gere), Empresas, Obras |
-| Financeiro | Pessoas (Pessoas físicas, Pessoas jurídicas), Colaboradores, Equipes, Empresas, Obras, Integrações |
+| RH | Pessoas (com o botão Carregar planilha), Colaboradores, Equipes, Empresas, Obras |
+| Gestor | Pessoas, Colaboradores e Equipes (só as equipes que gere), Empresas, Obras |
+| Financeiro | Pessoas, Colaboradores, Equipes, Empresas, Obras, Integrações |
 | Colaborador | Nada além do Dashboard (o portal do colaborador chega na Entrega 5) |
 
 ---
@@ -64,7 +64,7 @@ ABL PRIME informar o significado de cada código. Depois disso, passa a mostrar 
 
 **Quem faz:** RH.
 
-1. Em Pessoas › Carregar planilha, clique em "Baixar modelo".
+1. Em Pessoas, clique em "Carregar planilha" e, na janela que abre, em "Baixar modelo".
 2. Preencha com os CPFs e CNPJs dos prestadores atuais: uma linha por prestador, com o
    CPF, o CNPJ ou os dois. Pode usar pontos e traços ou não.
 3. Carregue o arquivo. A tela de resultado mostra o andamento e se atualiza sozinha.
@@ -80,6 +80,9 @@ ABL PRIME informar o significado de cada código. Depois disso, passa a mostrar 
 - linhas com CPF e CNPJ das duas pessoas criam um "vínculo sugerido", que aparece no
   detalhe da pessoa física e da jurídica;
 - na segunda carga, tudo vira "Já existia" e nada é duplicado.
+- as pessoas carregadas aparecem na tela Pessoas, físicas e jurídicas na mesma lista;
+- se a carga falhar ou ficar parada, a tela dela mostra o motivo e o botão "Reprocessar",
+  que continua de onde parou.
 
 | Resultado | Observação |
 | --- | --- |
@@ -93,7 +96,7 @@ ABL PRIME informar o significado de cada código. Depois disso, passa a mostrar 
 2. No sistema, com o Financeiro, em Integrações, clique em "Sincronizar agora".
 3. Acompanhe o quadro "Sincronizações" até "Concluída". As consultas de pessoas continuam
    por alguns minutos depois disso e aparecem na lista abaixo do quadro.
-4. Abra a pessoa em Pessoas físicas (ou jurídicas) › Detalhes.
+4. Em Pessoas, busque a pessoa e clique em Detalhes.
 
 **Esperado:**
 - o dado alterado aparece no detalhe;
@@ -143,9 +146,9 @@ ABL PRIME informar o significado de cada código. Depois disso, passa a mostrar 
 
 **Quem faz:** RH; depois um Gestor.
 
-1. Em Pessoas físicas, abra uma pessoa trazida do UAU e edite o telefone. Cadastre também uma
+1. Em Pessoas, abra uma pessoa física trazida do UAU e edite o telefone. Cadastre também uma
    pessoa física nova, com dados bancários.
-2. Em Pessoas jurídicas, abra uma PJ e defina a pessoa física responsável.
+2. Em Pessoas, filtre o tipo "Pessoas jurídicas", abra uma PJ e defina a pessoa física responsável.
 3. Em Equipes, crie a equipe "Equipe de teste" e defina um gestor (um usuário com o perfil Gestor).
 4. Em Colaboradores, clique em "Novo colaborador": escolha a pessoa física, a PJ pela qual
    ela presta serviço (o formulário sugere as PJs da carga da planilha), a empresa e a obra.
