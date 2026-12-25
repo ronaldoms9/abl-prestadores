@@ -130,6 +130,11 @@ Código em `app/Integrations/Uau/`. Tudo passa pela interface `UauGateway`.
   e, com letras, procura no nome. O rótulo do status da obra vem de
   `config('uau.status_obra')`, preenchido de forma provisória pela ordem do manual do UAU
   (0 Andamento a 4 Cancelada; falta a confirmação da ABL PRIME, P5); código fora do mapa aparece como "Código N".
+- **Busca no UAU no cadastro novo** (E2 fatia 4a, levada à E1 na fatia 7c): "Nova pessoa
+  física/jurídica" abre primeiro o passo do CPF/CNPJ (`busca-uau.form`, permissão
+  `pessoa-create`). Procura no sistema e, se não achar, no UAU pelo `BuscarPessoaUauJob`, na
+  fila `uau-busca`, que o Horizon lê antes da `uau`. Achou no UAU: importa e abre a edição;
+  não achou: abre o cadastro com o documento preenchido. Com o simulado, `52998224725` existe.
 - **Carga por planilha** (botão Carregar planilha da tela Pessoas, permissão `pessoa-importar`):
   colunas `cpf` e `cnpj`, até `UAU_PLANILHA_MAX_LINHAS` linhas (2000). Cabeçalho errado
   recusa o arquivo; dígito verificador errado marca a linha sem consultar o UAU. As
