@@ -195,7 +195,7 @@ class BuscaUauTest extends TestCase
 
     public function test_lista_aponta_o_botao_novo_para_a_busca(): void
     {
-        $this->actingAs($this->rh)->get(route('pessoa-fisica.index'))
+        $this->actingAs($this->rh)->get(route('pessoa.index'))
             ->assertOk()
             ->assertSee(route('busca-uau.form', 'pessoa-fisica'), false);
 

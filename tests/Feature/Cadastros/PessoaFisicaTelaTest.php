@@ -61,9 +61,10 @@ class PessoaFisicaTelaTest extends TestCase
 
         $linha = $this->linhas([])[0];
 
-        $this->assertSame('031.746.829-40', $linha['cpf']);
+        $this->assertSame('031.746.829-40', $linha['documento']);
+        $this->assertSame('Física', $linha['tipo']);
         $this->assertStringContainsString('Ativo', $linha['situacao']);
-        $this->assertSame(['cpf', 'nome', 'email', 'telefone', 'situacao', 'sincronizado_em', 'action'], array_keys($linha));
+        $this->assertSame(['tipo', 'documento', 'nome', 'email', 'telefone', 'situacao', 'sincronizado_em', 'action'], array_keys($linha));
     }
 
     public function test_detalhe_mostra_endereco_e_pj_sugerida(): void
@@ -94,12 +95,11 @@ class PessoaFisicaTelaTest extends TestCase
             ->assertSee('Os vínculos são sugeridos pela carga da planilha');
     }
 
-    public function test_tela_abre(): void
+    public function test_endereco_antigo_da_lista_leva_a_tela_unica_filtrada(): void
     {
         $this->actingAs($this->usuario)
             ->get(route('pessoa-fisica.index'))
-            ->assertOk()
-            ->assertSee('Nome ou CPF, com ou sem máscara');
+            ->assertRedirect('/pessoas?tipo=pf');
     }
 
     private function nomes(array $filtros): array
@@ -110,7 +110,7 @@ class PessoaFisicaTelaTest extends TestCase
     private function linhas(array $filtros): array
     {
         return $this->actingAs($this->usuario)
-            ->getJson(route('pessoa-fisica.index', $filtros), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->getJson(route('pessoa.index', $filtros + ['tipo' => 'pf']), ['X-Requested-With' => 'XMLHttpRequest'])
             ->assertOk()
             ->json('data');
     }

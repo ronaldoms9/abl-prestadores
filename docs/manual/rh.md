@@ -8,7 +8,7 @@ Este manual cobre o dia a dia do RH no sistema: cadastrar, admitir, contratar, l
 
 - **Novo colaborador:** escolha a pessoa física, a pessoa jurídica (o prestador), o cargo, a empresa contratante e a obra. Ele nasce em **pré-admissão**.
 - **Várias obras e rateio:** quem atua em mais de uma obra tem o que recebe repartido entre elas. Na ficha, seção **Obras e rateio**, escolha as obras e o percentual de cada uma (a soma é sempre 100%) e a data em que passa a valer. O fechamento reparte remuneração, benefícios e ajustes pelo percentual, dia a dia: se o rateio muda no meio do mês, cada parte pesa os dias em que valeu. A obra escolhida no cadastro vale quando há uma só; com várias, a ficha mostra todas. Não dá para começar um rateio em mês já aprovado.
-- Pessoas e empresas vêm do UAU: se alguém não aparece, a sincronização das 05:00 ainda não trouxe, ou use **Pessoas › Carregar planilha**.
+- Pessoas e empresas vêm do UAU: se alguém não aparece, a sincronização das 05:00 ainda não trouxe, ou use o botão **Carregar planilha** da tela **Pessoas**.
 
 ## 2. Admitir um colaborador
 

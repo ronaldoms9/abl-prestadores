@@ -55,9 +55,10 @@ class PermissoesRotasTest extends TestCase
             'auditoria.index' => ['GET', 'auditoria.index', [], 'auditoria-list', 200],
             'auditoria.show' => ['GET', 'auditoria.show', [':registro'], 'auditoria-list', 200],
 
-            'pessoa-fisica.index' => ['GET', 'pessoa-fisica.index', [], 'pessoa-list', 200],
+            'pessoa.index' => ['GET', 'pessoa.index', [], 'pessoa-list', 200],
+            'pessoa-fisica.index' => ['GET', 'pessoa-fisica.index', [], 'pessoa-list', 302],
             'pessoa-fisica.show' => ['GET', 'pessoa-fisica.show', [':pessoa-fisica'], 'pessoa-list', 200],
-            'pessoa-juridica.index' => ['GET', 'pessoa-juridica.index', [], 'pessoa-list', 200],
+            'pessoa-juridica.index' => ['GET', 'pessoa-juridica.index', [], 'pessoa-list', 302],
             'pessoa-juridica.show' => ['GET', 'pessoa-juridica.show', [':pessoa-juridica'], 'pessoa-list', 200],
             'pessoa-fisica.form (criar)' => ['GET', 'pessoa-fisica.form', [], 'pessoa-create', 200],
             'pessoa-fisica.form (editar)' => ['GET', 'pessoa-fisica.form', [':pessoa-fisica'], 'pessoa-edit', 200],

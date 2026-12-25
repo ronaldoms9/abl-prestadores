@@ -39,8 +39,10 @@ class PessoaJuridicaTelaTest extends TestCase
 
         $linha = $this->linhas([])[0];
 
-        $this->assertSame('04.252.011/0001-10', $linha['cnpj']);
-        $this->assertSame('—', $linha['nome_fantasia']);
+        $this->assertSame('04.252.011/0001-10', $linha['documento']);
+        $this->assertSame('Jurídica', $linha['tipo']);
+        // Sem nome fantasia, a coluna traz só a razão social.
+        $this->assertStringNotContainsString('<div', $linha['nome']);
     }
 
     public function test_detalhe_mostra_a_pf_sugerida(): void
@@ -62,13 +64,14 @@ class PessoaJuridicaTelaTest extends TestCase
 
     private function razoes(array $filtros): array
     {
-        return array_column($this->linhas($filtros), 'razao_social');
+        // A razão social vem antes do nome fantasia (que fica num <div> embaixo).
+        return array_map(fn ($nome) => html_entity_decode(strtok($nome, '<')), array_column($this->linhas($filtros), 'nome'));
     }
 
     private function linhas(array $filtros): array
     {
         return $this->actingAs($this->usuario)
-            ->getJson(route('pessoa-juridica.index', $filtros), ['X-Requested-With' => 'XMLHttpRequest'])
+            ->getJson(route('pessoa.index', $filtros + ['tipo' => 'pj']), ['X-Requested-With' => 'XMLHttpRequest'])
             ->assertOk()
             ->json('data');
     }

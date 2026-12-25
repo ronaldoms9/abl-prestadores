@@ -35,7 +35,7 @@ class AjudaTest extends TestCase
         }
         // Os nomes de menu citados nos manuais precisam existir em config/menu.php.
         $menu = json_encode(config('menu'), JSON_UNESCAPED_UNICODE);
-        foreach (['Fechamento mensal', 'Notas fiscais', 'Relatórios', 'Aditivos pendentes', 'Tabela de benefícios', 'Reajuste de benefícios', 'Solicitações de férias', 'Calendário', 'Carregar planilha', 'Integrações'] as $item) {
+        foreach (['Fechamento mensal', 'Notas fiscais', 'Relatórios', 'Aditivos pendentes', 'Tabela de benefícios', 'Reajuste de benefícios', 'Solicitações de férias', 'Calendário', 'Pessoas', 'Integrações'] as $item) {
             $this->assertStringContainsString($item, $menu, "{$item} não está no menu");
         }
     }
