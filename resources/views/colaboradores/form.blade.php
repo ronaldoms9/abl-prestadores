@@ -19,7 +19,7 @@
             <input type="hidden" id="pessoa_fisica_id" name="pessoa_fisica_id">
             <input id="pf-busca" type="search" class="form-control" autocomplete="off" placeholder="Nome ou CPF (ao menos 3 caracteres)">
             <div id="pf-opcoes" class="list-group position-absolute shadow" style="z-index: 5; max-width: 95%"></div>
-            <span class="text-muted small">Cadastre a pessoa em Pessoas físicas antes, se ela ainda não existir.</span>
+            <span class="text-muted small">Cadastre a pessoa na tela Pessoas antes, se ela ainda não existir.</span>
         @endif
     </div>
 
