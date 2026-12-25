@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ModoSincronizacao;
 use App\Enums\OrigemSincronizacao;
 use App\Enums\StatusSincronizacao;
 use App\Models\Concerns\RegistraAutoria;
@@ -27,6 +28,8 @@ class Sincronizacao extends Model
 
     protected $fillable = [
         'origem',
+        'modo',
+        'alteradas_desde',
         'status',
         'iniciada_em',
         'concluida_em',
@@ -40,6 +43,8 @@ class Sincronizacao extends Model
     {
         return [
             'origem' => OrigemSincronizacao::class,
+            'modo' => ModoSincronizacao::class,
+            'alteradas_desde' => 'date',
             'status' => StatusSincronizacao::class,
             'iniciada_em' => 'datetime',
             'concluida_em' => 'datetime',
@@ -54,6 +59,14 @@ class Sincronizacao extends Model
     public function scopeConcluidas(Builder $query): void
     {
         $query->where('status', StatusSincronizacao::Concluida);
+    }
+
+    /** Rótulo da coluna "Tipo" na tela Integrações (D6b.9). */
+    public function tipo(): string
+    {
+        return $this->modo === ModoSincronizacao::Alteradas && $this->alteradas_desde !== null
+            ? 'Alteradas desde '.$this->alteradas_desde->format('d/m/Y')
+            : ModoSincronizacao::Completa->rotulo();
     }
 
     public static function ultimaConcluida(): ?self

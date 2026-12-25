@@ -8,19 +8,20 @@ use App\Integrations\Uau\SincronizacaoEmAndamento;
 use Illuminate\Console\Command;
 
 /**
- * Dispara a conciliação completa com o UAU (empresas, obras e pessoas) na fila
- * uau. É o que o agendamento diário chama (D6.1 da fatia 6); serve também à mão no servidor.
+ * Dispara a conciliação com o UAU (empresas, obras e pessoas) na fila uau. É o
+ * que o agendamento diário chama (D6.1 da fatia 6); serve também à mão no servidor.
+ * Nos dias comuns, só as pessoas alteradas no UAU; --completa consulta todas (fatia 6b).
  */
 class UauSincronizar extends Command
 {
-    protected $signature = 'uau:sincronizar';
+    protected $signature = 'uau:sincronizar {--completa : Consulta todas as pessoas, não só as alteradas no UAU}';
 
-    protected $description = 'Dispara a conciliação completa com o UAU (empresas, obras e pessoas)';
+    protected $description = 'Dispara a conciliação com o UAU (empresas, obras e pessoas)';
 
     public function handle(): int
     {
         try {
-            $sincronizacao = Conciliacao::disparar(OrigemSincronizacao::Agendada);
+            $sincronizacao = Conciliacao::disparar(OrigemSincronizacao::Agendada, forcarCompleta: (bool) $this->option('completa'));
         } catch (SincronizacaoEmAndamento $e) {
             // Não é erro: uma sincronização manual pode ter começado minutos antes.
             $this->warn($e->getMessage());
@@ -28,7 +29,7 @@ class UauSincronizar extends Command
             return self::SUCCESS;
         }
 
-        $this->info("Sincronização {$sincronizacao->id} enviada para a fila uau. Acompanhe em Integrações.");
+        $this->info("Sincronização {$sincronizacao->id} ({$sincronizacao->tipo()}) enviada para a fila uau. Acompanhe em Integrações.");
 
         return self::SUCCESS;
     }

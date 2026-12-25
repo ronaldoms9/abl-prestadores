@@ -13,6 +13,7 @@ use App\Integrations\Uau\Exceptions\UauRejeitou;
 use App\Models\IntegracaoLog;
 use App\Support\Documento;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\ConnectionException;
@@ -88,6 +89,58 @@ class UauClient implements UauGateway
         );
     }
 
+    public function documentosAlteradosDesde(CarbonInterface $desde): array
+    {
+        // A data sai do sistema (Conciliacao), nunca de tela: a condição não leva texto de usuário.
+        $condicao = sprintf("dataalt_pes >= '%s'", $desde->format($this->config['pessoas_alteradas']['formato_data'] ?? 'Ymd'));
+
+        return $this->chamar(
+            OperacaoUau::PessoasAlteradas,
+            'Pessoas/ConsultarPessoasPorCondicao',
+            ['condicaoConsultarPessoa' => $condicao],
+            fn ($json) => self::documentosDe($this->lista($json)),
+            naoEncontrada: fn (Response $resposta, $json) => $resposta->status() === 400
+                && preg_match($this->config['padrao_nao_encontrada'], RespostaUau::mensagem($json) ?? '') === 1,
+            // D6b.6: a lista traz quem não é prestador e a senha do portal; o log guarda só o resumo.
+            resumo: fn ($json) => self::resumoDePessoas($json),
+        ) ?? [];
+    }
+
+    /**
+     * Documentos (só dígitos, sem repetir) de linhas PessoasCondicao.
+     *
+     * @param  list<array<string, mixed>>  $linhas
+     * @return list<string>
+     */
+    public static function documentosDe(array $linhas): array
+    {
+        $documentos = [];
+
+        foreach ($linhas as $linha) {
+            $valor = RespostaUau::valor($linha, 'CpfPessoa');
+
+            if (is_scalar($valor) && ($digitos = Documento::digitos((string) $valor)) !== null) {
+                $documentos[$digitos] = true;
+            }
+        }
+
+        return array_map('strval', array_keys($documentos));
+    }
+
+    /** Resumo gravado no log no lugar da lista de pessoas (D6b.6). */
+    public static function resumoDePessoas(mixed $json): array
+    {
+        $linhas = RespostaUau::linhas($json);
+
+        return [
+            'total' => count($linhas),
+            'codigos' => array_values(array_filter(
+                array_map(fn ($linha) => RespostaUau::valor($linha, 'CodigoPessoa'), $linhas),
+                fn ($codigo) => is_int($codigo) || (is_string($codigo) && ctype_digit($codigo)),
+            )),
+        ];
+    }
+
     public function versao(): string
     {
         return $this->chamar(OperacaoUau::Versao, 'ConfigGerais/RetornarVersaoWS', null, function ($json, Response $resposta) {
@@ -102,8 +155,9 @@ class UauClient implements UauGateway
      *
      * @param  Closure(mixed $json, Response $resposta): mixed  $interpretar  Lança InvalidArgumentException se o formato não servir.
      * @param  (Closure(Response, mixed): bool)|null  $naoEncontrada  Falha HTTP que é, na verdade, "não encontrado" (devolve null).
+     * @param  (Closure(mixed $json): array)|null  $resumo  O que o log guarda de uma resposta 2xx, no lugar do corpo.
      */
-    private function chamar(OperacaoUau $operacao, string $rota, ?array $corpo, Closure $interpretar, ?Closure $naoEncontrada = null): mixed
+    private function chamar(OperacaoUau $operacao, string $rota, ?array $corpo, Closure $interpretar, ?Closure $naoEncontrada = null, ?Closure $resumo = null): mixed
     {
         $tentativa = $this->enviar($operacao, $rota, $corpo, $this->token());
 
@@ -113,10 +167,10 @@ class UauClient implements UauGateway
             $tentativa = $this->enviar($operacao, $rota, $corpo, $this->token());
         }
 
-        return $this->concluir($tentativa, $interpretar, $naoEncontrada);
+        return $this->concluir($tentativa, $interpretar, $naoEncontrada, $resumo);
     }
 
-    private function concluir(Tentativa $tentativa, Closure $interpretar, ?Closure $naoEncontrada = null): mixed
+    private function concluir(Tentativa $tentativa, Closure $interpretar, ?Closure $naoEncontrada = null, ?Closure $resumo = null): mixed
     {
         $resposta = $tentativa->resposta;
         $json = $resposta->json();
@@ -137,12 +191,13 @@ class UauClient implements UauGateway
         try {
             $resultado = $interpretar($json, $resposta);
         } catch (InvalidArgumentException $e) {
-            $log = $this->registrar($tentativa, StatusIntegracao::Erro, 'Resposta fora do formato esperado: '.$e->getMessage());
+            $log = $this->registrar($tentativa, StatusIntegracao::Erro, 'Resposta fora do formato esperado: '.$e->getMessage(),
+                $resumo === null ? null : ['resposta' => 'omitida: fora do formato esperado']);
 
             throw new UauRejeitou('O UAU respondeu fora do formato esperado: '.$e->getMessage().'.', $resposta->status(), $log?->id, $e);
         }
 
-        $this->registrar($tentativa, StatusIntegracao::Sucesso);
+        $this->registrar($tentativa, StatusIntegracao::Sucesso, respostaLogada: $resumo === null ? null : $resumo($json));
 
         return $resultado;
     }
@@ -226,7 +281,8 @@ class UauClient implements UauGateway
         return RespostaUau::linhas($json);
     }
 
-    private function registrar(Tentativa $tentativa, StatusIntegracao $status, ?string $erro = null): ?IntegracaoLog
+    /** @param  array<string, mixed>|null  $respostaLogada  Vai para o log no lugar do corpo recebido. */
+    private function registrar(Tentativa $tentativa, StatusIntegracao $status, ?string $erro = null, ?array $respostaLogada = null): ?IntegracaoLog
     {
         $autenticacao = $tentativa->operacao === OperacaoUau::Autenticar;
         $resposta = $tentativa->resposta;
@@ -238,7 +294,7 @@ class UauClient implements UauGateway
             contexto: $autenticacao ? new ContextoChamada(tentativa: $this->contexto->tentativa) : $this->contexto,
             payload: $tentativa->corpo,
             // O corpo de uma autenticação bem-sucedida é o token: nunca vai para o log.
-            resposta: $autenticacao && $resposta?->successful() ? ['token' => Sanitizador::OCULTO] : $resposta?->body(),
+            resposta: $respostaLogada ?? ($autenticacao && $resposta?->successful() ? ['token' => Sanitizador::OCULTO] : $resposta?->body()),
             httpStatus: $resposta?->status(),
             status: $status,
             erro: $erro === '' ? null : $erro,

@@ -93,7 +93,13 @@ Código em `app/Integrations/Uau/`. Tudo passa pela interface `UauGateway`.
   execução em `sincronizacoes` e despacha a cadeia; só uma por vez (uma em andamento há
   mais de 1 h é dada como interrompida). `Conciliacao::cadeia()->dispatch()` continua
   rodando a cadeia sem registro, só para depuração.
-- **Agendamento:** `php artisan uau:sincronizar` dispara a conciliação completa e é o que o
+- **Só as alteradas (fatia 6b):** nos dias comuns, a conciliação de pessoas pede ao UAU
+  os documentos alterados desde a última sincronização concluída, menos um dia
+  (`Pessoas/ConsultarPessoasPorCondicao`, `dataalt_pes >= 'AAAAMMDD'`), e consulta só os
+  que existem aqui. No dia `UAU_SINCRONIZACAO_DIA_COMPLETA` (0 = domingo), ou sem uma
+  completa concluída nos últimos 7 dias, consulta todas. `uau:sincronizar --completa`
+  força a completa. O log dessa chamada guarda só `{total, codigos}`, nunca a lista.
+- **Agendamento:** `php artisan uau:sincronizar` dispara a conciliação e é o que o
   scheduler roda todo dia às `UAU_SINCRONIZACAO_HORARIO` (05:00, fuso `APP_TIMEZONE`). No
   Docker, o serviço `scheduler` roda `schedule:work`; no servidor, o cron chama
   `schedule:run` a cada minuto (fatia 9). Para testar sem esperar:

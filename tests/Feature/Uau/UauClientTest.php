@@ -52,7 +52,7 @@ class UauClientTest extends TestCase
     {
         $logs = IntegracaoLog::all()->toJson();
 
-        foreach ([self::SENHA, self::INTEGRACAO, self::TOKEN, 'tok-novo-4', 'segredo-uau-web-123', 'joaoweb', '56789-0'] as $segredo) {
+        foreach ([self::SENHA, self::INTEGRACAO, self::TOKEN, 'tok-novo-4', 'segredo-uau-web-123', 'joaoweb', '56789-0', 'segredo-portal-789', 'segredo-portal-456'] as $segredo) {
             $this->assertStringNotContainsString($segredo, $logs, "integracao_logs contém o segredo {$segredo}");
         }
     }
@@ -354,6 +354,67 @@ class UauClientTest extends TestCase
         $this->assertStringContainsString('http://', $erro->getMessage());
 
         $this->assertInstanceOf(UauClient::class, new UauClient($registro, array_merge($http, ['exigir_https' => false])));
+    }
+
+    public function test_pessoas_alteradas_manda_a_condicao_por_data_e_devolve_so_os_documentos(): void
+    {
+        $this->fakeUau(['Pessoas/ConsultarPessoasPorCondicao' => Http::response($this->exemplo('pessoas-alteradas.json'))]);
+
+        $documentos = $this->cliente()->documentosAlteradosDesde(\Carbon\CarbonImmutable::parse('2026-12-23'));
+
+        $this->assertSame(['52998224725', '27543198000106', '11144477735'], $documentos);
+        Http::assertSent(fn (Request $r) => $r->url() === self::BASE.'/Pessoas/ConsultarPessoasPorCondicao'
+            && $r['condicaoConsultarPessoa'] === "dataalt_pes >= '20261223'");
+    }
+
+    public function test_pessoas_alteradas_guarda_no_log_so_o_resumo(): void
+    {
+        $this->fakeUau(['Pessoas/ConsultarPessoasPorCondicao' => Http::response($this->exemplo('pessoas-alteradas.json'))]);
+
+        $this->cliente()->documentosAlteradosDesde(\Carbon\CarbonImmutable::parse('2026-12-23'));
+
+        $log = IntegracaoLog::where('operacao', 'pessoas-alteradas')->sole();
+        $this->assertSame(StatusIntegracao::Sucesso, $log->status);
+        $this->assertSame(['total' => 3, 'codigos' => [1001, 1003, 2050]], $log->resposta);
+
+        // Nem a senha do portal nem dados de quem não é prestador ficam no log.
+        $json = $log->toJson();
+        foreach (['segredo-portal-789', 'segredo-portal-456', 'mariaweb', '11144477735', 'cliente@exemplo.test'] as $proibido) {
+            $this->assertStringNotContainsString($proibido, $json);
+        }
+    }
+
+    public function test_pessoas_alteradas_com_formato_de_data_configurado(): void
+    {
+        config(['uau.pessoas_alteradas.formato_data' => 'Y-m-d']);
+        $this->fakeUau(['Pessoas/ConsultarPessoasPorCondicao' => Http::response([])]);
+
+        $this->assertSame([], $this->cliente()->documentosAlteradosDesde(\Carbon\CarbonImmutable::parse('2026-12-23')));
+
+        Http::assertSent(fn (Request $r) => ($r['condicaoConsultarPessoa'] ?? null) === "dataalt_pes >= '2026-12-23'");
+    }
+
+    public function test_pessoas_alteradas_com_400_de_nenhuma_e_lista_vazia(): void
+    {
+        $this->fakeUau(['Pessoas/ConsultarPessoasPorCondicao' => Http::response(['Mensagem' => 'Nenhum registro encontrado.'], 400)]);
+
+        $this->assertSame([], $this->cliente()->documentosAlteradosDesde(\Carbon\CarbonImmutable::parse('2026-12-23')));
+        $this->assertSame(StatusIntegracao::Sucesso, IntegracaoLog::where('operacao', 'pessoas-alteradas')->sole()->status);
+    }
+
+    public function test_pessoas_alteradas_fora_do_formato_nao_guarda_a_resposta(): void
+    {
+        $this->fakeUau(['Pessoas/ConsultarPessoasPorCondicao' => Http::response('"texto inesperado com SenhaLoginPessoa segredo-portal-789"')]);
+
+        try {
+            $this->cliente()->documentosAlteradosDesde(\Carbon\CarbonImmutable::parse('2026-12-23'));
+            $this->fail('Era esperada UauRejeitou.');
+        } catch (UauRejeitou) {
+        }
+
+        $log = IntegracaoLog::where('operacao', 'pessoas-alteradas')->sole();
+        $this->assertSame(StatusIntegracao::Erro, $log->status);
+        $this->assertStringNotContainsString('segredo-portal-789', $log->toJson());
     }
 
     private function cliente(): UauClient
