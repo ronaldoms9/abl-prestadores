@@ -86,6 +86,8 @@ class PessoaTelaTest extends TestCase
             ->assertOk()
             ->assertSee('Nova pessoa física')
             ->assertSee('Nova pessoa jurídica')
+            // Sem a busca no UAU (E2), o botão vai direto ao formulário.
+            ->assertSee(\Illuminate\Support\Facades\Route::has('busca-uau.form') ? route('busca-uau.form', 'pessoa-fisica') : route('pessoa-fisica.form'), false)
             ->assertSee('id="abrir-planilha"', false)
             ->assertSee('id="modal-planilha"', false)
             ->assertSee('prestadores-dezembro.xlsx')

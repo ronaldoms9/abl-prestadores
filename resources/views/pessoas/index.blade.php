@@ -34,10 +34,10 @@
                         @if ($criar || $importar)
                             <div class="mt-2 d-flex flex-wrap gap-2" id="acoes-pessoas">
                                 @if ($criar)
-                                    <a href="javascript:requestIntoModal('{{ route('pessoa-fisica.form') }}')" class="btn btn-primary btn-sm">
+                                    <a href="javascript:requestIntoModal('{{ $criar['pf'] }}')" class="btn btn-primary btn-sm">
                                         <i class="fa fa-plus"></i> Nova pessoa física
                                     </a>
-                                    <a href="javascript:requestIntoModal('{{ route('pessoa-juridica.form') }}')" class="btn btn-primary btn-sm">
+                                    <a href="javascript:requestIntoModal('{{ $criar['pj'] }}')" class="btn btn-primary btn-sm">
                                         <i class="fa fa-plus"></i> Nova pessoa jurídica
                                     </a>
                                 @endif
@@ -49,7 +49,7 @@
                             </div>
                         @endif
                         <p class="text-muted small mb-0 mt-2">
-                            Pessoas vindas do UAU se atualizam na sincronização diária; as cadastradas aqui ficam só neste sistema até a gravação no UAU ser ligada.
+                            {{ $aviso }}
                         </p>
                     </div>
 
