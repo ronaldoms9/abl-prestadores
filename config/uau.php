@@ -49,10 +49,12 @@ return [
 
     // Carga de pessoas por planilha (fatia 5b): limite de linhas por arquivo,
     // linhas consultadas por execução do job e disco onde o arquivo fica guardado.
+    // Sem andamento por parada_minutos, a carga pode ser reprocessada (fatia 5c).
     'planilha' => [
         'max_linhas' => (int) env('UAU_PLANILHA_MAX_LINHAS', 2000),
         'lote' => (int) env('UAU_PLANILHA_LOTE', 50),
         'disco' => env('UAU_PLANILHA_DISCO', 'local'),
+        'parada_minutos' => (int) env('UAU_PLANILHA_PARADA_MINUTOS', 15),
     ],
 
     // Conciliação diária (fatia 6), no fuso APP_TIMEZONE. Nos dias comuns, só as
