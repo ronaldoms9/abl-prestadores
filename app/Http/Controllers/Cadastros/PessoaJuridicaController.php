@@ -18,12 +18,18 @@ class PessoaJuridicaController extends Controller
 
     public const REGIMES = ['MEI', 'Simples Nacional', 'Lucro Presumido', 'Lucro Real'];
 
-    public function form($id = 0)
+    public function form(Request $request, $id = 0)
     {
         $this->autorizarEscrita((bool) $id);
         $pessoa = $id ? PessoaJuridica::with(['dadosBancarios', 'responsavelAtual.pessoaFisica'])->findOrFail($id) : new PessoaJuridica;
 
-        return view('cadastros.pessoas-juridicas.form', ['pessoa' => $pessoa, 'regimes' => self::REGIMES]);
+        // Vindo da busca no UAU (E2 fatia 4a, D4a.5): CNPJ já preenchido e o motivo do aviso.
+        $cnpj = Documento::digitos((string) $request->query('documento'));
+        if (! $id && Cnpj::valido($cnpj)) {
+            $pessoa->cnpj = $cnpj;
+        }
+
+        return view('cadastros.pessoas-juridicas.form', ['pessoa' => $pessoa, 'regimes' => self::REGIMES, 'buscaUau' => $id ? null : $request->query('uau')]);
     }
 
     public function store(Request $request, SalvarPessoaJuridica $salvar, $id = 0)

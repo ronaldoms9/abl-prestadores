@@ -16,12 +16,18 @@ class PessoaFisicaController extends Controller
 {
     use ValidaFormulario;
 
-    public function form($id = 0)
+    public function form(Request $request, $id = 0)
     {
         $pessoa = $id ? PessoaFisica::with('dadosBancarios')->findOrFail($id) : new PessoaFisica;
         $this->autorizarEscrita((bool) $id);
 
-        return view('cadastros.pessoas-fisicas.form', ['pessoa' => $pessoa]);
+        // Vindo da busca no UAU (E2 fatia 4a, D4a.5): CPF já preenchido e o motivo do aviso.
+        $cpf = Documento::digitos((string) $request->query('documento'));
+        if (! $id && Cpf::valido($cpf)) {
+            $pessoa->cpf = $cpf;
+        }
+
+        return view('cadastros.pessoas-fisicas.form', ['pessoa' => $pessoa, 'buscaUau' => $id ? null : $request->query('uau')]);
     }
 
     public function store(Request $request, SalvarPessoaFisica $salvar, $id = 0)
