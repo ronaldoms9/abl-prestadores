@@ -2,6 +2,8 @@
 
 @php
     $processadas = $resumo['linhas'] - $resumo['nao_processadas'];
+    $parada = $importacao->parada();
+    $reprocessavel = \App\Actions\Pessoas\ReprocessarCarga::motivoParaRecusar($importacao) === null;
 @endphp
 
 @section('content')
@@ -23,17 +25,27 @@
                                 \App\Enums\StatusImportacao::Falhou => 'danger',
                                 default => 'secondary',
                             } }}">{{ $importacao->status->rotulo() }}</span>
+                            @if ($reprocessavel)
+                                <button type="button" id="reprocessar" class="btn btn-warning btn-sm ms-2"
+                                        data-url="{{ route('importacao-pessoa.reprocessar', $importacao->id) }}">Reprocessar</button>
+                            @endif
                             <a href="{{ route('importacao-pessoa.index') }}" class="btn btn-link btn-sm">Voltar</a>
                         </div>
                     </div>
                     <div class="card-body">
-                        @if ($importacao->emAndamento())
+                        @if ($parada)
+                            <div class="alert alert-warning py-2" id="parada">
+                                A carga está sem andamento desde {{ $importacao->ultimaAtividade()->format('d/m/Y H:i') }}:
+                                {{ $processadas }} de {{ $resumo['linhas'] }} linhas processadas.
+                                A fila de processamento pode estar parada. Clique em Reprocessar para enviá-la de novo.
+                            </div>
+                        @elseif ($importacao->emAndamento())
                             <div class="alert alert-info py-2" id="andamento">
                                 Processando: {{ $processadas }} de {{ $resumo['linhas'] }} linhas. A página se atualiza sozinha.
                             </div>
-                        @elseif ($importacao->erro)
-                            <div class="alert alert-danger py-2">
-                                A carga parou: {{ $importacao->erro }}
+                        @elseif ($importacao->status === \App\Enums\StatusImportacao::Falhou)
+                            <div class="alert alert-danger py-2" id="erro">
+                                A carga parou: {{ $importacao->erro ?? 'sem mensagem de erro.' }}
                                 @if ($resumo['nao_processadas'] > 0)
                                     ({{ $resumo['nao_processadas'] }} linhas não processadas)
                                 @endif
@@ -97,7 +109,12 @@
     {!! $html->scripts() !!}
     <script>
         $('#filtros-linhas').on('change', () => $('#dataTableBuilder').DataTable().ajax.reload());
-        @if ($importacao->emAndamento())
+        $('#reprocessar').on('click', async function () {
+            if (await postAction($(this).data('url'), 'Enviar esta carga de novo para a fila? As linhas já processadas não são consultadas outra vez.')) {
+                window.location.reload();
+            }
+        });
+        @if ($importacao->emAndamento() && ! $parada)
             setTimeout(() => window.location.reload(), 10000);
         @endif
     </script>

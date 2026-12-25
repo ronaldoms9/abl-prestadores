@@ -364,6 +364,8 @@ Route::group(['middleware' => 'auth'], function () {
         Route::post('/', [App\Http\Controllers\Pessoas\ImportacaoPessoaController::class, 'store'])->name('importacao-pessoa.store');
         Route::get('/{id}', [App\Http\Controllers\Pessoas\ImportacaoPessoaController::class, 'show'])
             ->whereNumber('id')->name('importacao-pessoa.show');
+        Route::post('/{id}/reprocessar', [App\Http\Controllers\Pessoas\ImportacaoPessoaController::class, 'reprocessar'])
+            ->whereNumber('id')->name('importacao-pessoa.reprocessar');
     });
 
     Route::group(['prefix' => 'integracoes', 'middleware' => 'permission:integracao-list'], function(){

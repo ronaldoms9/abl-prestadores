@@ -145,6 +145,7 @@ class Auditoria
         'ajuste-avulso-alterado' => 'Ajuste avulso alterado',
         'ajuste-avulso-excluido' => 'Ajuste avulso excluído',
         'planilha-carregada' => 'Planilha carregada',
+        'planilha-reprocessada' => 'Carga de planilha reprocessada',
         'sincronizacao-solicitada' => 'Sincronização solicitada',
         'integracao-reprocessada' => 'Integração reprocessada',
     ];

@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Pessoas;
 
+use App\Actions\Pessoas\CargaNaoReprocessavel;
 use App\Actions\Pessoas\CarregarPlanilha;
 use App\Actions\Pessoas\PlanilhaInvalida;
+use App\Actions\Pessoas\ReprocessarCarga;
 use App\Enums\ResultadoImportacao;
+use App\Enums\StatusImportacao;
 use App\Exports\ModeloPlanilhaPessoas;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CarregarPlanilhaRequest;
@@ -63,6 +66,10 @@ class ImportacaoPessoaController extends Controller
             return back()->withErrors(['arquivo' => $e->getMessage()]);
         }
 
+        if ($importacao->status === StatusImportacao::Falhou) {
+            return redirect()->route('importacao-pessoa.show', $importacao->id)->with('error', $importacao->erro);
+        }
+
         return redirect()
             ->route('importacao-pessoa.show', $importacao->id)
             ->with('success', "Planilha recebida: {$importacao->total_linhas} linhas. As consultas ao UAU rodam em segundo plano.");
@@ -97,6 +104,17 @@ class ImportacaoPessoaController extends Controller
             'resumo' => $importacao->resumoAtual(),
             'resultados' => ResultadoImportacao::cases(),
         ]);
+    }
+
+    public function reprocessar($id, ReprocessarCarga $reprocessar)
+    {
+        $importacao = ImportacaoPessoa::findOrFail($id);
+
+        try {
+            return response()->json(['success' => true, 'message' => $reprocessar->executar($importacao)]);
+        } catch (CargaNaoReprocessavel $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
     }
 
     private function historico()
