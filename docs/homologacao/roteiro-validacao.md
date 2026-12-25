@@ -4,7 +4,7 @@ Este roteiro serve para a equipe da ABL PRIME conferir a Entrega 1 no ambiente d
 homologação, antes de aprová-la. São 6 critérios, os mesmos combinados no plano da
 entrega. Cada um traz os passos na tela, o resultado esperado e um espaço para anotar.
 
-**Endereço:** `https://<dominio-de-homologacao>`. Todas as telas mostram uma faixa amarela
+**Endereço:** `https://pessoas.primedp.cloud`. Todas as telas mostram uma faixa amarela
 "Ambiente de homologação". Os dados desse ambiente servem para testar e podem ser apagados.
 
 **Usuários:** cada pessoa recebeu um login e uma senha temporária. Troque a senha no
