@@ -5,18 +5,20 @@ namespace App\Models;
 use App\Casts\AsEndereco;
 use App\Casts\SomenteDigitos;
 use App\Models\Concerns\Ativavel;
+use App\Models\Concerns\Auditavel;
 use App\Models\Concerns\RegistraAutoria;
 use App\Support\Documento;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PessoaFisica extends Model
 {
-    use Ativavel, HasFactory, RegistraAutoria, SoftDeletes;
+    use Ativavel, Auditavel, HasFactory, RegistraAutoria, SoftDeletes;
 
     protected $table = 'pessoas_fisicas';
 
@@ -30,6 +32,7 @@ class PessoaFisica extends Model
         'endereco',
         'ativo',
         'sincronizado_em',
+        'uau_alterado_em',
     ];
 
     /**
@@ -43,12 +46,19 @@ class PessoaFisica extends Model
             'endereco' => AsEndereco::class,
             'ativo' => 'boolean',
             'sincronizado_em' => 'datetime',
+            'uau_alterado_em' => 'datetime',
         ];
     }
 
     public function usuario(): HasOne
     {
         return $this->hasOne(User::class, 'pessoa_fisica_id');
+    }
+
+    /** Vínculos em que esta pessoa é a responsável por uma pessoa jurídica. */
+    public function responsabilidades(): HasMany
+    {
+        return $this->hasMany(ResponsavelPessoaJuridica::class, 'pessoa_fisica_id');
     }
 
     public function vinculosSugeridos(): HasMany
@@ -64,8 +74,34 @@ class PessoaFisica extends Model
             ->wherePivotNull('deleted_at');
     }
 
+    public function colaboradores(): HasMany
+    {
+        return $this->hasMany(Colaborador::class, 'pessoa_fisica_id');
+    }
+
+    public function dadosBancarios(): MorphMany
+    {
+        return $this->morphMany(DadoBancario::class, 'pessoa');
+    }
+
+    public function documentos(): MorphMany
+    {
+        return $this->morphMany(\App\Models\Documento::class, 'documentavel');
+    }
+
     public function getCpfFormatadoAttribute(): ?string
     {
         return Documento::formatar($this->cpf);
+    }
+
+    protected function prefixoAuditoria(): string
+    {
+        return 'pessoa-fisica';
+    }
+
+    /** Fora daqui ficam os campos da sincronização, para a importação do UAU não encher a auditoria. */
+    protected function camposAuditados(): array
+    {
+        return ['cpf', 'nome', 'nascimento', 'email', 'telefone', 'endereco', 'ativo'];
     }
 }
