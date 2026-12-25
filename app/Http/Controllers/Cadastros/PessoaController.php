@@ -12,6 +12,7 @@ use Illuminate\Database\Query\Builder as Query;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
 use Yajra\DataTables\DataTables;
 use Yajra\DataTables\Html\Builder;
@@ -51,7 +52,8 @@ class PessoaController extends Controller
             'tipos' => self::TIPOS,
             'tipo' => array_key_exists($request->query('tipo'), self::TIPOS) ? $request->query('tipo') : 'todas',
             'situacoes' => self::SITUACOES,
-            'criar' => $usuario->can('pessoa-create'),
+            'criar' => $usuario->can('pessoa-create') ? self::rotasNovo() : null,
+            'aviso' => self::aviso(),
             'importar' => $importar,
             'cargas' => $importar ? ImportacaoPessoa::with('criadoPor')->latest('id')->limit(5)->get() : collect(),
             'maxLinhas' => (int) config('uau.planilha.max_linhas'),
@@ -103,6 +105,29 @@ class PessoaController extends Controller
             ->rawColumns(['nome', 'situacao', 'action'])
             ->only(['tipo', 'documento', 'nome', 'email', 'telefone', 'situacao', 'sincronizado_em', 'action'])
             ->make(true);
+    }
+
+    /**
+     * Para onde vão os botões Nova PF e Nova PJ: com a busca no UAU (E2), ela vem
+     * antes do formulário; sem ela, direto ao formulário.
+     *
+     * @return array{pf: string, pj: string}
+     */
+    private static function rotasNovo(): array
+    {
+        return Route::has('busca-uau.form')
+            ? ['pf' => route('busca-uau.form', 'pessoa-fisica'), 'pj' => route('busca-uau.form', 'pessoa-juridica')]
+            : ['pf' => route('pessoa-fisica.form'), 'pj' => route('pessoa-juridica.form')];
+    }
+
+    /** Explica de onde vêm as pessoas e se o que é cadastrado aqui vai para o UAU (E2). */
+    private static function aviso(): string
+    {
+        $gravaNoUau = class_exists(\App\Actions\Uau\EnviarPessoa::class) && \App\Actions\Uau\EnviarPessoa::habilitada();
+
+        return $gravaNoUau
+            ? 'Pessoas vindas do UAU se atualizam na sincronização diária; as cadastradas ou alteradas aqui são gravadas no UAU pela fila.'
+            : 'Pessoas vindas do UAU se atualizam na sincronização diária; as cadastradas aqui ficam só neste sistema até a gravação no UAU ser ligada.';
     }
 
     /** PF e PJ com as mesmas colunas, sem as excluídas (D7b.1). */
