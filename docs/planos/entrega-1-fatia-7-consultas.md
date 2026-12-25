@@ -55,6 +55,7 @@ ainda não chegou da ABL PRIME.
 - `config('uau.status_obra')` é um mapa código → rótulo, vazio por enquanto.
 - Sem rótulo, a tela mostra "Código N".
 - Quando a ABL PRIME responder, preencher o mapa resolve, sem mudar código nem tela.
+- **25/12/2026, provisório:** o mapa foi preenchido pela ordem das situações do cadastro de obras no manual do UAU, a partir de 0: Andamento, Fim financeiro, Travada/oculta, Paralisada, Cancelada. Falta a ABL PRIME confirmar (P5): conferir no UAU uma obra de código 3; se não for Paralisada, corrigir o mapa.
 
 **D7.5 — Relações sempre com `with()`/`withCount()`** (carregamento sob demanda barrado):
 
