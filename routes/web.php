@@ -59,8 +59,13 @@ Route::group(['middleware' => 'auth'], function () {
     /**
      * Telas de consulta (fatia 7), só leitura
      */
+    // Tela única de pessoas físicas e jurídicas, com a carga por planilha (fatia 7b).
+    Route::get('/pessoas', [App\Http\Controllers\Cadastros\PessoaController::class, 'index'])
+        ->middleware('permission:pessoa-list')->name('pessoa.index');
+
     Route::group(['prefix' => 'pessoas/fisicas', 'middleware' => 'permission:pessoa-list'], function(){
-        Route::get('/', [App\Http\Controllers\Cadastros\PessoaFisicaController::class, 'index'])->name('pessoa-fisica.index');
+        // Fatia 7b: a lista de PF virou a tela única de pessoas; o endereço antigo leva até ela.
+        Route::redirect('/', '/pessoas?tipo=pf')->name('pessoa-fisica.index');
         Route::get('/{id}', [App\Http\Controllers\Cadastros\PessoaFisicaController::class, 'show'])
             ->whereNumber('id')->name('pessoa-fisica.show');
     });
@@ -81,7 +86,7 @@ Route::group(['middleware' => 'auth'], function () {
     });
 
     Route::group(['prefix' => 'pessoas/juridicas', 'middleware' => 'permission:pessoa-list'], function(){
-        Route::get('/', [App\Http\Controllers\Cadastros\PessoaJuridicaController::class, 'index'])->name('pessoa-juridica.index');
+        Route::redirect('/', '/pessoas?tipo=pj')->name('pessoa-juridica.index');
         Route::get('/{id}', [App\Http\Controllers\Cadastros\PessoaJuridicaController::class, 'show'])
             ->whereNumber('id')->name('pessoa-juridica.show');
     });
