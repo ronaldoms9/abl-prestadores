@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Cargo;
 use App\Models\Colaborador;
 use App\Models\ColaboradorEquipe;
 use App\Models\Empresa;
@@ -69,6 +70,12 @@ class PermissoesRotasTest extends TestCase
             'pessoa-juridica.form (editar)' => ['GET', 'pessoa-juridica.form', [':pessoa-juridica'], 'pessoa-edit', 200],
             'pessoa-juridica.store (criar)' => ['POST', 'pessoa-juridica.store', [], 'pessoa-create', null],
             'pessoa-juridica.store (editar)' => ['POST', 'pessoa-juridica.store', [':pessoa-juridica'], 'pessoa-edit', null],
+            'cargo.index' => ['GET', 'cargo.index', [], 'cargo-list', 200],
+            'cargo.form (criar)' => ['GET', 'cargo.form', [], 'cargo-create', 200],
+            'cargo.form (editar)' => ['GET', 'cargo.form', [':cargo'], 'cargo-edit', 200],
+            'cargo.store (criar)' => ['POST', 'cargo.store', [], 'cargo-create', null],
+            'cargo.store (editar)' => ['POST', 'cargo.store', [':cargo'], 'cargo-edit', null],
+            'cargo.delete' => ['DELETE', 'cargo.delete', [':cargo'], 'cargo-edit', 201],
             'colaborador.index' => ['GET', 'colaborador.index', [], 'colaborador-list', 200],
             'colaborador.show' => ['GET', 'colaborador.show', [':colaborador'], 'colaborador-list', 200],
             'colaborador.form (criar)' => ['GET', 'colaborador.form', [], 'colaborador-create', 200],
@@ -77,6 +84,7 @@ class PermissoesRotasTest extends TestCase
             'colaborador.store (editar)' => ['POST', 'colaborador.store', [':colaborador'], 'colaborador-edit', null],
             'colaborador.sugestoes' => ['GET', 'colaborador.sugestoes', [], 'colaborador-create', 200],
             'colaborador.equipe.store' => ['POST', 'colaborador.equipe.store', [':colaborador'], 'colaborador-edit', null],
+            'colaborador.centros-de-custo.store' => ['POST', 'colaborador.centros-de-custo.store', [':colaborador'], 'colaborador-edit', 422],
             'colaborador.equipe.encerrar' => ['POST', 'colaborador.equipe.encerrar', [':vinculo-equipe'], 'colaborador-edit', null],
             'pessoa-juridica.buscar' => ['GET', 'pessoa-juridica.buscar', [], 'colaborador-create', 200],
             'equipe.index' => ['GET', 'equipe.index', [], 'equipe-list', 200],
@@ -145,6 +153,7 @@ class PermissoesRotasTest extends TestCase
             'pessoa-fisica.form', 'pessoa-fisica.store',
             'pessoa-juridica.form', 'pessoa-juridica.store' => ['pessoa-create', 'pessoa-edit'],
             'equipe.form', 'equipe.store' => ['equipe-create', 'equipe-edit'],
+            'cargo.form', 'cargo.store' => ['cargo-create', 'cargo-edit'],
             'colaborador.form', 'colaborador.store', 'colaborador.sugestoes' => ['colaborador-create', 'colaborador-edit'],
             'pessoa-juridica.buscar' => ['colaborador-create', 'colaborador-edit', 'pessoa-create', 'pessoa-edit'],
             default => [$permissao],
@@ -164,6 +173,7 @@ class PermissoesRotasTest extends TestCase
             ':colaborador' => Colaborador::factory()->create()->id,
             ':vinculo-equipe' => ColaboradorEquipe::factory()->create()->id,
             ':equipe' => Equipe::factory()->create()->id,
+            ':cargo' => Cargo::factory()->create()->id,
             ':gestor' => EquipeGestor::factory()->create()->id,
             ':empresa' => Empresa::factory()->create()->id,
             ':obra' => Obra::factory()->create()->id,

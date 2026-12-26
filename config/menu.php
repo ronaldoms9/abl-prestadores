@@ -21,6 +21,7 @@ return [
     ['titulo' => 'Pessoas', 'icone' => 'bi bi-people', 'rota' => 'pessoa.index', 'permissao' => 'pessoa-list',
         'ativo' => ['pessoa.*', 'pessoa-fisica.*', 'pessoa-juridica.*', 'importacao-pessoa.*']],
     ['titulo' => 'Colaboradores', 'icone' => 'bi bi-person-badge', 'rota' => 'colaborador.index', 'permissao' => 'colaborador-list'],
+    ['titulo' => 'Cargos', 'icone' => 'bi bi-briefcase', 'rota' => 'cargo.index', 'permissao' => 'cargo-list'],
     ['titulo' => 'Equipes', 'icone' => 'bi bi-diagram-3', 'rota' => 'equipe.index', 'permissao' => 'equipe-list'],
     ['titulo' => 'Empresas', 'icone' => 'bi bi-building', 'rota' => 'empresa.index', 'permissao' => 'empresa-list'],
     ['titulo' => 'Obras', 'icone' => 'bi bi-cone-striped', 'rota' => 'obra.index', 'permissao' => 'obra-list'],
