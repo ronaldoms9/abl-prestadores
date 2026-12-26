@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\ImportacaoPessoa;
+use App\Models\Cargo;
 use App\Models\Colaborador;
 use App\Models\Equipe;
 use App\Models\IntegracaoLog;
@@ -49,9 +50,13 @@ class Auditoria
         'pessoa-juridica-excluido' => 'Pessoa jurídica excluída',
         'pessoa-juridica-responsavel-alterado' => 'Responsável da pessoa jurídica alterado',
         'pessoa-dados-bancarios-alterados' => 'Dados bancários alterados',
+        'cargo-criado' => 'Cargo criado',
+        'cargo-alterado' => 'Cargo alterado',
+        'cargo-excluido' => 'Cargo excluído',
         'colaborador-criado' => 'Colaborador criado',
         'colaborador-alterado' => 'Colaborador alterado',
         'colaborador-excluido' => 'Colaborador excluído',
+        'colaborador-centros-de-custo-alterados' => 'Centros de custo do colaborador alterados',
         'colaborador-equipe-vinculado' => 'Colaborador incluído em equipe',
         'colaborador-equipe-encerrado' => 'Colaborador retirado de equipe',
         'equipe-criado' => 'Equipe criada',
@@ -72,6 +77,7 @@ class Auditoria
     public const OBJETOS = [
         User::class => ['Usuário', 'name'],
         Equipe::class => ['Equipe', 'nome'],
+        Cargo::class => ['Cargo', 'nome'],
         Colaborador::class => ['Colaborador', 'id'],
         PessoaFisica::class => ['Pessoa física', 'nome'],
         PessoaJuridica::class => ['Pessoa jurídica', 'razao_social'],
@@ -105,6 +111,9 @@ class Auditoria
         'empresa_id' => 'empresa',
         'obra_id' => 'obra',
         'status' => 'situação',
+        'descricao' => 'descrição',
+        'faixa_min' => 'faixa mínima',
+        'faixa_max' => 'faixa máxima',
     ];
 
     /**

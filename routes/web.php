@@ -106,6 +106,15 @@ Route::group(['middleware' => 'auth'], function () {
             ->whereNumber('id')->name('pessoa-juridica.store');
     });
 
+    /** Cadastro de cargos (E1 fatia 7d; remuneração e reajustes são da E2). */
+    Route::group(['prefix' => 'cargos'], function(){
+        $c = App\Http\Controllers\Cadastros\CargoController::class;
+        Route::get('/', [$c, 'index'])->name('cargo.index')->middleware('permission:cargo-list');
+        Route::get('/form/{id?}', [$c, 'form'])->whereNumber('id')->name('cargo.form')->middleware('permission:cargo-create|cargo-edit');
+        Route::post('/store/{id?}', [$c, 'store'])->whereNumber('id')->name('cargo.store')->middleware('permission:cargo-create|cargo-edit');
+        Route::delete('/delete/{id}', [$c, 'delete'])->whereNumber('id')->name('cargo.delete')->middleware('permission:cargo-edit');
+    });
+
     Route::group(['prefix' => 'colaboradores'], function(){
         $c = App\Http\Controllers\Cadastros\ColaboradorController::class;
         Route::get('/', [$c, 'index'])->name('colaborador.index')->middleware('permission:colaborador-list');
