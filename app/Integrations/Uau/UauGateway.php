@@ -4,6 +4,7 @@ namespace App\Integrations\Uau;
 
 use App\Integrations\Uau\Data\EmpresaUau;
 use App\Integrations\Uau\Data\ObraUau;
+use App\Integrations\Uau\Data\CadastroUau;
 use App\Integrations\Uau\Data\PessoaUau;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
@@ -41,6 +42,12 @@ interface UauGateway
      * @param  array<string, mixed>  $corpo
      */
     public function gravarPessoa(array $corpo): int;
+
+    /**
+     * O cadastro da pessoa com os nomes de campo da gravação, para uma alteração
+     * devolver ao UAU o que o sistema não conhece (E1 fatia 7e, D7e.2).
+     */
+    public function cadastroParaGravar(int $codigo): CadastroUau;
 
     /** Versão do web service do UAU; usada pelo uau:ping para validar as credenciais. */
     public function versao(): string;

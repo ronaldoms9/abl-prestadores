@@ -116,7 +116,15 @@ class EnviarPessoa
             return $this->sincronizada($pessoa, $retratoUau, $remota);
         }
 
-        $uau->gravarPessoa(PessoaUauPayload::corpo($pessoa, $remota->codigo, self::usuario()));
+        // D7e.2: a alteração parte do cadastro do UAU, para não apagar o que o sistema não conhece.
+        $cadastro = $uau->cadastroParaGravar($remota->codigo);
+
+        if ($cadastro->temAcessoUauWeb) {
+            return $this->erro($pessoa, 'A pessoa tem acesso ao UAU Web (login no cadastro do UAU). O sistema não a grava, '
+                .'porque a gravação apagaria esse acesso: faça a alteração direto no UAU.');
+        }
+
+        $uau->gravarPessoa(PessoaUauPayload::corpo($pessoa, $cadastro, self::usuario(), $pessoa->uau_retrato));
         $pessoa->forceFill(['uau_retrato' => $local])->saveQuietly();
 
         return $this->confirmar($pessoa, $uau, $local);
@@ -189,6 +197,7 @@ class EnviarPessoa
 
     private static function usuario(): string
     {
-        return (string) (config('uau.usuario_cadastro') ?: config('uau.login') ?: 'abl-prestadores');
+        // P36: o autor é o usuário de login na API; o UAU guarda os usuários em maiúsculas.
+        return mb_strtoupper((string) (config('uau.usuario_cadastro') ?: config('uau.login') ?: 'abl-prestadores'));
     }
 }

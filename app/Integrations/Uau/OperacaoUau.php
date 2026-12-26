@@ -14,6 +14,7 @@ enum OperacaoUau: string
     case PessoaPorDocumento = 'pessoa-por-documento';
     case PessoasAlteradas = 'pessoas-alteradas';
     case GravarPessoa = 'gravar-pessoa';
+    case CadastroPessoa = 'cadastro-pessoa';
 
     public function rotulo(): string
     {
@@ -25,6 +26,7 @@ enum OperacaoUau: string
             self::PessoaPorDocumento => 'Pessoa por CPF/CNPJ',
             self::PessoasAlteradas => 'Pessoas alteradas',
             self::GravarPessoa => 'Gravar pessoa',
+            self::CadastroPessoa => 'Cadastro da pessoa (antes de gravar)',
         };
     }
 
