@@ -84,6 +84,7 @@ class PermissoesRotasTest extends TestCase
             'colaborador.store (editar)' => ['POST', 'colaborador.store', [':colaborador'], 'colaborador-edit', null],
             'colaborador.sugestoes' => ['GET', 'colaborador.sugestoes', [], 'colaborador-create', 200],
             'colaborador.equipe.store' => ['POST', 'colaborador.equipe.store', [':colaborador'], 'colaborador-edit', null],
+            'colaborador.centros-de-custo.store' => ['POST', 'colaborador.centros-de-custo.store', [':colaborador'], 'colaborador-edit', 422],
             'colaborador.equipe.encerrar' => ['POST', 'colaborador.equipe.encerrar', [':vinculo-equipe'], 'colaborador-edit', null],
             'pessoa-juridica.buscar' => ['GET', 'pessoa-juridica.buscar', [], 'colaborador-create', 200],
             'equipe.index' => ['GET', 'equipe.index', [], 'equipe-list', 200],

@@ -89,16 +89,23 @@ As 10 h ficam na E1 sem cobrança à parte (decisão de 26/12/2026).
 
 ## Modelo
 
+Mudou na implementação (26/12/2026): a parte "Fora do UAU" é uma **linha do próprio rateio,
+sem obra**, e não uma tabela separada. Assim as linhas de cada vigência sempre somam 100,
+que é o que o fechamento da E4 já espera (obra vazia = "sem obra").
+
 - **`colaborador_obras`:**
-  - `colaborador_id`, `obra_id`;
+  - `colaborador_id`;
+  - `obra_id` (nulo = "Fora do UAU");
   - `percentual` decimal(5,2);
+  - `descricao` (só na linha "Fora do UAU");
   - `inicio`, `fim` (exclusivo, `TemVigencia`);
   - auditoria.
-- **`colaborador_rateios_externos`:**
-  - `colaborador_id`, `descricao` (nulo);
-  - `inicio`, `fim`;
-  - guarda a descrição do "Fora do UAU" por vigência. O percentual é calculado (100 menos a
-    soma das obras na data).
+- **Migration `2026_12_26_100001_create_colaborador_obras_table`:** cria a tabela ou, onde a
+  E4 já a criou, só torna a obra opcional e acrescenta a descrição.
+- **Permissões na produção:** o `deploy.sh` passa a rodar o `AcessosSeeder` (permissões e
+  perfis, só acrescentando). Sem isso, as permissões de cargo não chegariam aos perfis.
+- **Obra principal com data futura:** o comando `colaboradores:atualizar-obra-principal`
+  roda todo dia às 00:10.
 
 ## Tarefas
 

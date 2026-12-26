@@ -73,6 +73,18 @@ class Colaborador extends Model
         return $this->hasMany(Remuneracao::class, 'colaborador_id');
     }
 
+    /** Linhas do rateio (todas as vigências), inclusive a parte "Fora do UAU" (obra nula). */
+    public function centrosDeCusto(): HasMany
+    {
+        return $this->hasMany(ColaboradorObra::class, 'colaborador_id');
+    }
+
+    /** Linhas do rateio vigentes hoje. */
+    public function centrosDeCustoVigentes(): HasMany
+    {
+        return $this->centrosDeCusto()->vigentesEm(now());
+    }
+
     public function vinculosEquipe(): HasMany
     {
         return $this->hasMany(ColaboradorEquipe::class, 'colaborador_id');
@@ -90,6 +102,16 @@ class Colaborador extends Model
             ->where('colaborador_id', $this->id)
             ->vigentesEm($data)
             ->select('equipe_id'));
+    }
+
+    protected static function booted(): void
+    {
+        // Admissão registrada antes do primeiro rateio puxa o início dele (D7d.12).
+        static::saved(function (Colaborador $colaborador) {
+            if ($colaborador->wasChanged('data_admissao') || ($colaborador->wasRecentlyCreated && $colaborador->data_admissao)) {
+                \App\Actions\Cadastros\DefinirCentrosDeCusto::puxarInicioParaAdmissao($colaborador);
+            }
+        });
     }
 
     protected function prefixoAuditoria(): string
