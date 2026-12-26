@@ -16,6 +16,7 @@ enum OperacaoUau: string
     case GerarProcessoPagamento = 'gerar-processo-pagamento';
     case ConsultarProcessos = 'consultar-processos';
     case PessoasAlteradas = 'pessoas-alteradas';
+    case CadastroPessoa = 'cadastro-pessoa';
 
     public function rotulo(): string
     {
@@ -29,6 +30,7 @@ enum OperacaoUau: string
             self::GerarProcessoPagamento => 'Gerar título a pagar',
             self::ConsultarProcessos => 'Consultar títulos a pagar',
             self::PessoasAlteradas => 'Pessoas alteradas',
+            self::CadastroPessoa => 'Cadastro da pessoa (antes de gravar)',
         };
     }
 

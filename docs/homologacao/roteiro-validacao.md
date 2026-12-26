@@ -184,11 +184,38 @@ ABL PRIME informar o significado de cada código. Depois disso, passa a mostrar 
 
 ---
 
+## Critério 8 — Alteração de pessoa gravada no UAU
+
+**Quem faz:** RH, com alguém que confira no UAU.
+**Antes:** `UAU_GRAVAR_PESSOAS=true` no `.env` da VPS, seguido de `php artisan optimize` e
+`php artisan horizon:terminate`. Escolha uma PF trazida do UAU, que não tenha acesso ao UAU Web,
+e anote no UAU o e-mail, os telefones e os endereços dela.
+
+1. Em Pessoas, abra essa PF e troque o e-mail.
+2. Aguarde a fila e abra a pessoa de novo.
+3. No UAU, confira o cadastro da pessoa.
+4. No sistema, volte o e-mail ao que era e confira o UAU de novo.
+
+**Esperado:**
+- a pessoa mostra "Sincronizada com o UAU";
+- no UAU mudou só o e-mail; telefones, endereços de cobrança e comercial, dados da pessoa
+  física e situação continuam iguais;
+- no UAU, o usuário da alteração é o login da API;
+- uma pessoa com acesso ao UAU Web não é gravada: mostra o erro com a explicação.
+
+| Resultado | Observação |
+| --- | --- |
+| ☐ ok ☐ não ok | |
+
+---
+
 ## O que não faz parte desta entrega
 
 Para não ser anotado como defeito:
 
-- **Nada é gravado no UAU.** Nesta entrega o sistema só lê do UAU. A gravação chega na Entrega 5.
+- **No UAU, só pessoas são gravadas** (critério 8), e só com `UAU_GRAVAR_PESSOAS=true`. Títulos
+  a pagar chegam na Entrega 5. A inclusão de uma pessoa nova no UAU não foi testada no UAU real
+  (a API não apaga pessoas): acompanhe o primeiro caso.
 - **Sem aviso instantâneo do UAU.** O UAU da ABL PRIME não avisa o sistema quando algo muda
   (não oferece webhook). Por isso há a sincronização diária às 05:00 e o botão "Sincronizar agora".
 - **A obra faz o papel de centro de custo.**
@@ -197,7 +224,6 @@ Para não ser anotado como defeito:
 - **Empresas e obras são só de consulta**: vêm do UAU.
 - **Chegam na Entrega 2:** cargos e remuneração (o cargo do colaborador é opcional até lá),
   documentos com validade e qualificações.
-- **Edições feitas aqui não vão para o UAU.** A gravação de pessoas no UAU chega depois.
 
 ## Aprovação
 

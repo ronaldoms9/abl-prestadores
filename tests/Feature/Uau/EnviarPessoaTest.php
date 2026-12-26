@@ -70,6 +70,48 @@ class EnviarPessoaTest extends TestCase
         $this->assertSame('Mariana Alves Ribeiro Souza', $pf->refresh()->uau_retrato['nome']);
     }
 
+    public function test_alteracao_le_o_cadastro_do_uau_e_devolve_o_que_o_sistema_nao_conhece(): void
+    {
+        config(['uau.usuario_cadastro' => null, 'uau.login' => 'apiuser']);
+        $pf = $this->importada('52998224725');
+        $pf->update(['email' => 'novo@example.com']);
+
+        $this->assertSame(EnvioUau::Sincronizada, $this->enviar($pf));
+
+        $this->assertCount(1, $this->uau->chamadas(OperacaoUau::CadastroPessoa), 'lê antes de alterar (D7e.2)');
+        $corpo = $this->uau->chamadas(OperacaoUau::GravarPessoa)[0]['argumentos'];
+        $this->assertTrue($corpo['nao_validar_campos_obrigatorios']);
+        $this->assertSame('novo@example.com', $corpo['info_pes']['email_pes']);
+        $this->assertArrayNotHasKey('info_pesfis', $corpo, 'os dados da PF ficam como no UAU');
+        $this->assertNotEmpty($corpo['info_pes']['dataalt_pes']);
+        $this->assertSame('APIUSER', $corpo['info_pes']['usralt_pes'], 'o login da API, em maiúsculas (P36)');
+    }
+
+    public function test_retrato_com_as_chaves_em_outra_ordem_nao_e_conflito(): void
+    {
+        $pf = $this->importada('52998224725');
+        // Como o MySQL devolve a coluna JSON: chaves reordenadas.
+        $retrato = $pf->uau_retrato;
+        $retrato['endereco'] = array_reverse($retrato['endereco'] ?? ['uf' => 'GO', 'cidade' => 'Goiânia'], true);
+        $pf->forceFill(['uau_retrato' => array_reverse($retrato, true)])->saveQuietly();
+        $pf->update(['email' => 'novo@example.com']);
+
+        $this->assertSame(EnvioUau::Sincronizada, $this->enviar($pf->refresh()));
+        $this->assertCount(1, $this->uau->chamadas(OperacaoUau::GravarPessoa));
+    }
+
+    public function test_pessoa_com_acesso_ao_uau_web_nao_e_gravada(): void
+    {
+        $pf = $this->importada('52998224725');
+        $this->uau->definirPessoa(['loguinUauWeb' => 'fornecedor1'] + $this->uau->pessoaBruta('52998224725'));
+        $pf->update(['email' => 'novo@example.com']);
+
+        $this->assertSame(EnvioUau::Erro, $this->enviar($pf));
+
+        $this->assertSame([], $this->uau->chamadas(OperacaoUau::GravarPessoa), 'gravar apagaria o login (D7e.9)');
+        $this->assertStringContainsString('UAU Web', $pf->refresh()->uau_envio_erro);
+    }
+
     public function test_sem_diferenca_nao_grava(): void
     {
         $pf = $this->importada('52998224725');

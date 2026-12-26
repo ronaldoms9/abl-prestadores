@@ -149,6 +149,11 @@ final class RetratoPessoa
     private static function comparavel(mixed $valor): string
     {
         if (is_array($valor)) {
+            // O MySQL guarda o JSON com as chaves em outra ordem: a ordem não pode contar (E1 fatia 7e).
+            if (! array_is_list($valor)) {
+                ksort($valor);
+            }
+
             $valor = implode('|', array_map(fn ($v) => self::comparavel($v), $valor));
         }
 

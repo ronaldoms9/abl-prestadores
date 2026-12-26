@@ -3,6 +3,7 @@
 namespace App\Integrations\Uau;
 
 use App\Enums\StatusIntegracao;
+use App\Integrations\Uau\Data\CadastroUau;
 use App\Integrations\Uau\Data\EmpresaUau;
 use App\Integrations\Uau\Data\ObraUau;
 use App\Integrations\Uau\Data\PessoaUau;
@@ -180,14 +181,140 @@ class FakeUauClient implements UauGateway
      */
     public function definirPessoa(array $pessoa): static
     {
-        Cache::forever(self::chaveGravada((string) Documento::digitos((string) $pessoa['cpfCnpj'])), $pessoa);
+        $documento = (string) Documento::digitos((string) $pessoa['cpfCnpj']);
+        Cache::forever(self::chaveGravada($documento), $pessoa);
+        self::lembrarDocumento($documento);
 
         return $this;
+    }
+
+    /** A pessoa no formato da consulta pelo documento, para os testes montarem variações. */
+    public function pessoaBruta(string $documento): ?array
+    {
+        $digitos = (string) Documento::digitos($documento);
+
+        return RespostaUau::objeto(Cache::get(self::chaveGravada($digitos)) ?? $this->ler("pessoas/{$digitos}.json", obrigatorio: false));
     }
 
     private static function chaveGravada(string $documento): string
     {
         return "uau-fake:pessoa:{$documento}";
+    }
+
+    private const CHAVE_DOCUMENTOS = 'uau-fake:documentos';
+
+    private static function lembrarDocumento(string $documento): void
+    {
+        Cache::forever(self::CHAVE_DOCUMENTOS, array_values(array_unique([...Cache::get(self::CHAVE_DOCUMENTOS, []), $documento])));
+    }
+
+    private static function chaveCorpo(int $codigo): string
+    {
+        return "uau-fake:corpo:{$codigo}";
+    }
+
+    /**
+     * O cadastro no formato da gravação: o último corpo gravado no simulado ou,
+     * sem ele, a pessoa da consulta (exemplo versionado ou definirPessoa) traduzida.
+     */
+    public function cadastroParaGravar(int $codigo): CadastroUau
+    {
+        return $this->executar(
+            OperacaoUau::CadastroPessoa,
+            'Pessoas/ConsultarPessoaPorChave',
+            ['codigo_pessoa' => $codigo],
+            fn () => $this->cadastroSimulado($codigo),
+            fn ($json) => $json === null
+                ? throw new \App\Integrations\Uau\Exceptions\UauRejeitou("O UAU não encontrou a pessoa de código {$codigo}.")
+                : CadastroUau::deLinhas($codigo, $json['pessoa'], $json['enderecos'], $json['telefones']),
+        );
+    }
+
+    /** @return array{pessoa: array, enderecos: list<array>, telefones: list<array>}|null */
+    private function cadastroSimulado(int $codigo): ?array
+    {
+        $corpo = Cache::get(self::chaveCorpo($codigo));
+
+        if ($corpo !== null) {
+            return [
+                'pessoa' => $corpo['info_pes'] + ['cod_pes' => $codigo],
+                'enderecos' => array_values(array_filter([
+                    $corpo['info_pesendereco_principal'] ?? null,
+                    $corpo['infopesendereco_cobranca'] ?? null,
+                    $corpo['infopesendereco_comercial'] ?? null,
+                ])),
+                'telefones' => array_slice(json_decode((string) ($corpo['dspes_tel_json'] ?? '[{"PesTel":[]}]'), true)[0]['PesTel'] ?? [], 1),
+            ];
+        }
+
+        $consulta = $this->consultaPorCodigo($codigo);
+
+        if ($consulta === null) {
+            return null;
+        }
+
+        return [
+            'pessoa' => [
+                'cod_pes' => $codigo,
+                'nome_pes' => $consulta['nomePessoa'] ?? null,
+                'tipo_pes' => $consulta['tipo'] ?? null,
+                'cpf_pes' => $consulta['cpfCnpj'] ?? null,
+                'dtnasc_pes' => $consulta['dataDeNascimento'] ?? null,
+                'email_pes' => $consulta['email'] ?? null,
+                'nomefant_pes' => $consulta['nomeFantasia'] ?? null,
+                'atinat_pes' => $consulta['pessoaAtiva'] ?? 0,
+                'inscrmunic_pes' => $consulta['inscricaoMunicipal'] ?? null,
+                'inscrest_pes' => $consulta['inscricaoEstadual'] ?? null,
+                'status_pes' => $consulta['status'] ?? 2,
+                'intext_pes' => $consulta['pessoaInterna'] ?? 2,
+                'usrcad_pes' => $consulta['usuarioCadastro'] ?? 'UAU',
+                'login_pes' => $consulta['loguinUauWeb'] ?? null,
+            ],
+            'enderecos' => array_map(fn (array $e) => [
+                'CodPes_pend' => $codigo,
+                'Tipo_pend' => $e['tipoEndereco'] ?? 0,
+                'Endereco_pend' => $e['endereco'] ?? null,
+                'NumEnd_pend' => $e['numeroEndereco'] ?? null,
+                'ComplEndereco_pend' => $e['complementoEndereco'] ?? null,
+                'Bairro_pend' => $e['bairro'] ?? null,
+                'Cidade_pend' => $e['cidade'] ?? null,
+                'UF_pend' => $e['uf'] ?? null,
+                'CEP_pend' => $e['cep'] ?? null,
+                'NumCid_pend' => $e['numeroCidade'] ?? null,
+                'NumBrr_pend' => $e['numeroBairro'] ?? null,
+                'NumLogr_pend' => $e['numeroLogradouro'] ?? null,
+            ], $consulta['enderecos'] ?? []),
+            'telefones' => array_map(fn (array $t, int $i) => [
+                'ddd_tel' => $t['ddd'] ?? '',
+                'fone_tel' => $t['numero'] ?? '',
+                'tipo_tel' => $t['tipo'] ?? null,
+                'Principal_tel' => $t['principal'] ?? ($i === 0 ? 1 : 0),
+            ], $consulta['telefones'] ?? [], array_keys($consulta['telefones'] ?? [])),
+        ];
+    }
+
+    /** A pessoa da consulta pelo código: as definidas e gravadas no cache, depois os exemplos versionados. */
+    private function consultaPorCodigo(int $codigo): ?array
+    {
+        foreach (Cache::get(self::CHAVE_DOCUMENTOS, []) as $documento) {
+            $pessoa = RespostaUau::objeto(Cache::get(self::chaveGravada($documento)));
+
+            if ((int) ($pessoa['codigoPessoa'] ?? 0) === $codigo) {
+                return $pessoa;
+            }
+        }
+
+        foreach (glob(rtrim($this->diretorio, '/').'/pessoas/*.json') ?: [] as $arquivo) {
+            $documento = basename($arquivo, '.json');
+            $pessoa = Cache::get(self::chaveGravada($documento)) ?? $this->ler("pessoas/{$documento}.json", obrigatorio: false);
+            $pessoa = RespostaUau::objeto($pessoa);
+
+            if ((int) ($pessoa['codigoPessoa'] ?? 0) === $codigo) {
+                return $pessoa;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -223,6 +350,8 @@ class FakeUauClient implements UauGateway
         }
 
         Cache::forever(self::chaveGravada($documento), self::comoConsulta($corpo, $codigo, $documento));
+        Cache::forever(self::chaveCorpo($codigo), $corpo);
+        self::lembrarDocumento($documento);
 
         return ['CodigoPessoa' => $codigo, 'Sucesso' => true, 'Mensagem' => 'Pessoa gravada com sucesso.', 'CampoValidado' => '', 'Tipo' => (int) ($pes['tipo_pes'] ?? 0)];
     }
