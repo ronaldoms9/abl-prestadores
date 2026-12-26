@@ -6,6 +6,8 @@ use App\Casts\AsEndereco;
 use App\Casts\SomenteDigitos;
 use App\Models\Concerns\Ativavel;
 use App\Models\Concerns\Auditavel;
+use App\Models\Concerns\EnviaAoUau;
+use App\Integrations\Uau\Data\TipoPessoaUau;
 use App\Models\Concerns\RegistraAutoria;
 use App\Support\Documento;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,7 +20,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PessoaFisica extends Model
 {
-    use Ativavel, Auditavel, HasFactory, RegistraAutoria, SoftDeletes;
+    use Ativavel, Auditavel, EnviaAoUau, HasFactory, RegistraAutoria, SoftDeletes;
 
     protected $table = 'pessoas_fisicas';
 
@@ -92,6 +94,21 @@ class PessoaFisica extends Model
     public function getCpfFormatadoAttribute(): ?string
     {
         return Documento::formatar($this->cpf);
+    }
+
+    public function tipoUau(): TipoPessoaUau
+    {
+        return TipoPessoaUau::Fisica;
+    }
+
+    public function documentoUau(): string
+    {
+        return (string) $this->cpf;
+    }
+
+    public function nomeUau(): string
+    {
+        return (string) $this->nome;
     }
 
     protected function prefixoAuditoria(): string

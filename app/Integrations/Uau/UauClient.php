@@ -3,6 +3,7 @@
 namespace App\Integrations\Uau;
 
 use App\Enums\StatusIntegracao;
+use App\Integrations\Uau\Data\CadastroUau;
 use App\Integrations\Uau\Data\EmpresaUau;
 use App\Integrations\Uau\Data\ObraUau;
 use App\Integrations\Uau\Data\PessoaUau;
@@ -141,6 +142,30 @@ class UauClient implements UauGateway
         ];
     }
 
+    public function gravarPessoa(array $corpo): int
+    {
+        return $this->chamar(OperacaoUau::GravarPessoa, 'Pessoas/GravarPessoa', $corpo, ResultadoGravacao::codigo(...));
+    }
+
+    public function cadastroParaGravar(int $codigo): CadastroUau
+    {
+        $ler = fn (string $rota, array $corpo) => $this->chamar(OperacaoUau::CadastroPessoa, "Pessoas/{$rota}", $corpo,
+            fn ($json) => RespostaUau::linhas($json),
+            naoEncontrada: fn (Response $resposta, $json) => $resposta->status() === 400
+                && preg_match($this->config['padrao_nao_encontrada'], RespostaUau::mensagem($json) ?? '') === 1,
+        ) ?? [];
+
+        $pessoa = $ler('ConsultarPessoaPorChave', ['codigo_pessoa' => $codigo])[0]
+            ?? throw new UauRejeitou("O UAU não encontrou a pessoa de código {$codigo}.");
+
+        $enderecos = [];
+        foreach ([CadastroUau::ENDERECO_PRINCIPAL, CadastroUau::ENDERECO_COBRANCA, CadastroUau::ENDERECO_COMERCIAL] as $tipo) {
+            array_push($enderecos, ...$ler('ConsultarEnderecoPessoasPorChave', ['codigoPessoa' => $codigo, 'tipoEndereco' => $tipo]));
+        }
+
+        return CadastroUau::deLinhas($codigo, $pessoa, $enderecos, $ler('ConsultarTelefonePesPorChave', ['codigoPessoa' => $codigo]));
+    }
+
     public function versao(): string
     {
         return $this->chamar(OperacaoUau::Versao, 'ConfigGerais/RetornarVersaoWS', null, function ($json, Response $resposta) {
@@ -190,6 +215,11 @@ class UauClient implements UauGateway
 
         try {
             $resultado = $interpretar($json, $resposta);
+        } catch (UauRejeitou $e) {
+            // Recusa que vem com HTTP 200 (ex.: GravarPessoa com "Sucesso": false).
+            $log = $this->registrar($tentativa, StatusIntegracao::Erro, $e->getMessage());
+
+            throw new UauRejeitou($e->getMessage(), $resposta->status(), $log?->id, $e);
         } catch (InvalidArgumentException $e) {
             $log = $this->registrar($tentativa, StatusIntegracao::Erro, 'Resposta fora do formato esperado: '.$e->getMessage(),
                 $resumo === null ? null : ['resposta' => 'omitida: fora do formato esperado']);

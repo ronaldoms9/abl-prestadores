@@ -41,7 +41,9 @@ class CadastroPessoaJuridicaTest extends TestCase
         $pj = PessoaJuridica::with('responsavelAtual')->firstOrFail();
         $this->assertSame('11222333000181', $pj->cnpj);
         $this->assertSame($pf->id, $pj->responsavelAtual->pessoa_fisica_id);
-        $this->assertNull($pj->uau_codigo);
+        // Gravada no UAU simulado pela fila (E2 fatia 4).
+        $this->assertNotNull($pj->uau_codigo);
+        $this->assertSame(\App\Enums\EnvioUau::Sincronizada, $pj->uau_envio);
     }
 
     public function test_responsavel_e_obrigatorio_e_precisa_existir(): void

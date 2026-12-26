@@ -23,6 +23,7 @@ final class PessoaMapper
             'telefone' => $pessoa->telefonePrincipal(),
             'endereco' => $pessoa->enderecoPrincipal()?->toEndereco(),
             'ativo' => $pessoa->ativa,
+            'uau_alterado_em' => $pessoa->alteradaEm,
         ];
     }
 
@@ -40,6 +41,7 @@ final class PessoaMapper
             'telefone' => $pessoa->telefonePrincipal(),
             'endereco' => $pessoa->enderecoPrincipal()?->toEndereco(),
             'ativo' => $pessoa->ativa,
+            'uau_alterado_em' => $pessoa->alteradaEm,
         ];
     }
 }

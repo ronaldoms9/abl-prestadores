@@ -417,6 +417,78 @@ class UauClientTest extends TestCase
         $this->assertStringNotContainsString('segredo-portal-789', $log->toJson());
     }
 
+    public function test_gravar_pessoa_posta_o_corpo_e_devolve_o_codigo_com_log_de_saida(): void
+    {
+        $this->fakeUau(['Pessoas/GravarPessoa' => Http::response(['CodigoPessoa' => 5150, 'Sucesso' => true, 'Mensagem' => 'ok', 'CampoValidado' => '', 'Tipo' => 0])]);
+
+        $codigo = $this->cliente()->gravarPessoa(['info_pes' => ['cod_pes' => 0, 'nome_pes' => 'Joana', 'senha_pes' => 'segredo-uau-web-123']]);
+
+        $this->assertSame(5150, $codigo);
+        Http::assertSent(fn (Request $r) => $r->url() === self::BASE.'/Pessoas/GravarPessoa' && $r['info_pes']['nome_pes'] === 'Joana');
+        $log = IntegracaoLog::where('operacao', 'gravar-pessoa')->sole();
+        $this->assertSame(\App\Enums\DirecaoIntegracao::Saida, $log->direcao);
+        $this->assertSame(StatusIntegracao::Sucesso, $log->status);
+        $this->assertSame('[oculto]', $log->payload['info_pes']['senha_pes']);
+    }
+
+    public function test_gravar_pessoa_com_sucesso_false_vira_recusa_com_log_de_erro(): void
+    {
+        $this->fakeUau(['Pessoas/GravarPessoa' => Http::response(['CodigoPessoa' => 0, 'Sucesso' => false, 'Mensagem' => 'E-mail inválido.', 'CampoValidado' => 'email_pes'])]);
+
+        try {
+            $this->cliente()->gravarPessoa(['info_pes' => ['cod_pes' => 0]]);
+            $this->fail('devia recusar');
+        } catch (UauRejeitou $e) {
+            $this->assertSame('E-mail inválido. (campo: email_pes)', $e->getMessage());
+            $this->assertSame(200, $e->httpStatus);
+            $this->assertNotNull($e->logId);
+        }
+
+        $this->assertSame(StatusIntegracao::Erro, IntegracaoLog::where('operacao', 'gravar-pessoa')->sole()->status);
+    }
+
+    public function test_gravar_pessoa_sem_codigo_na_resposta_e_formato_inesperado(): void
+    {
+        $this->fakeUau(['Pessoas/GravarPessoa' => Http::response(['Sucesso' => true])]);
+
+        $this->expectException(UauRejeitou::class);
+        $this->expectExceptionMessage('código da pessoa');
+
+        $this->cliente()->gravarPessoa(['info_pes' => ['cod_pes' => 0]]);
+    }
+
+    public function test_cadastro_para_gravar_le_pessoa_enderecos_e_telefones_no_formato_da_gravacao(): void
+    {
+        $tabela = fn (array ...$linhas) => [['MyTable' => [['estrutura' => 'System.String, mscorlib'], ...$linhas]]];
+        $this->fakeUau([
+            'Pessoas/ConsultarPessoaPorChave' => Http::response($tabela(['cod_pes' => 18000, 'nome_pes' => 'NOME', 'Status_pes' => 1,
+                'Login_pes' => '', 'Senha_pes' => 'segredo-uau-web-456', 'Email_pes' => 'null'])),
+            'Pessoas/ConsultarEnderecoPessoasPorChave' => Http::sequence()
+                ->push($tabela(['CodPes_pend' => 18000, 'Tipo_pend' => 0, 'Endereco_pend' => 'RUA A', 'NumCid_pend' => 3007]))
+                ->push(['Mensagem' => 'Nenhum endereço encontrado.'], 400)
+                ->push($tabela(['CodPes_pend' => 18000, 'Tipo_pend' => 2, 'Endereco_pend' => 'null'])),
+            'Pessoas/ConsultarTelefonePesPorChave' => Http::response($tabela(['pes_tel' => 18000, 'ddd_tel' => '62', 'fone_tel' => '32125555', 'tipo_tel' => 1, 'Principal_tel' => 1])),
+        ]);
+
+        $cadastro = $this->cliente()->cadastroParaGravar(18000);
+
+        $this->assertSame(['cod_pes' => 18000, 'nome_pes' => 'NOME', 'status_pes' => 1], $cadastro->pessoa);
+        $this->assertFalse($cadastro->temAcessoUauWeb);
+        $this->assertSame([0 => ['CodPes_pend' => 18000, 'Tipo_pend' => 0, 'Endereco_pend' => 'RUA A', 'NumCid_pend' => 3007]], $cadastro->enderecos);
+        $this->assertSame([['ddd_tel' => '62', 'fone_tel' => '32125555', 'ram_tel' => '', 'tipo_tel' => 1, 'Principal_tel' => 1]], $cadastro->telefones);
+        $this->assertSame(5, IntegracaoLog::where('operacao', 'cadastro-pessoa')->count(), 'cada consulta no log');
+        $this->assertStringNotContainsString('segredo-uau-web-456', IntegracaoLog::where('operacao', 'cadastro-pessoa')->get()->toJson());
+    }
+
+    public function test_cadastro_para_gravar_de_codigo_que_o_uau_nao_tem_e_recusa(): void
+    {
+        $this->fakeUau(['Pessoas/ConsultarPessoaPorChave' => Http::response(['Mensagem' => 'Pessoa não encontrada.'], 400)]);
+
+        $this->expectException(UauRejeitou::class);
+
+        $this->cliente()->cadastroParaGravar(99);
+    }
+
     private function cliente(): UauClient
     {
         return app(UauClient::class);

@@ -116,6 +116,14 @@ Código em `app/Integrations/Uau/`. Tudo passa pela interface `UauGateway`.
   `pessoa-create`). Procura no sistema e, se não achar, no UAU pelo `BuscarPessoaUauJob`, na
   fila `uau-busca`, que o Horizon lê antes da `uau`. Achou no UAU: importa e abre a edição;
   não achou: abre o cadastro com o documento preenchido. Com o simulado, `52998224725` existe.
+- **Gravação de pessoas no UAU** (E2-6, levada à E1 na fatia 7e). Só com `UAU_GRAVAR_PESSOAS=true`
+  (o simulado grava sempre). A alteração lê o cadastro do UAU pelo código
+  (`UauGateway::cadastroParaGravar`: pessoa, endereços 0 a 2 e telefones) e devolve tudo, trocando só
+  os campos do sistema; os blocos da PF e da PJ não vão, e o UAU os mantém. A validação do UAU fica
+  desligada (`nao_validar_campos_obrigatorios`), porque quebra em cadastros que já existem. O UAU
+  substitui a lista de telefones. Quem tem login do UAU Web não é gravado (o UAU apagaria o login).
+  Testado no UAU real em 26/12/2026 com uma PF; PJ e inclusão não foram testadas no real.
+  `uau:enviar-pessoas [--erros]` reenvia as pendentes.
 - **Cargos e centros de custo** (fatia 7d). Cargos: cadastro simples (`cargo-*`); a remuneração é
   da E2. Centros de custo do colaborador em `colaborador_obras`, com vigência (`TemVigencia`):
   obras de qualquer empresa, a soma das obras vai até 100% e o que falta é a linha sem obra
