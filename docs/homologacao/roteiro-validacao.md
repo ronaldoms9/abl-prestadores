@@ -152,11 +152,16 @@ ABL PRIME informar o significado de cada código. Depois disso, passa a mostrar 
    - um CPF que não existe no UAU, e complete esse cadastro com dados bancários;
    - o CPF de uma pessoa que já está no sistema.
 3. Em Pessoas, filtre o tipo "Pessoas jurídicas", abra uma PJ e defina a pessoa física responsável.
-4. Em Equipes, crie a equipe "Equipe de teste" e defina um gestor (um usuário com o perfil Gestor).
-5. Em Colaboradores, clique em "Novo colaborador": escolha a pessoa física, a PJ pela qual
-   ela presta serviço (o formulário sugere as PJs da carga da planilha), a empresa e a obra.
-6. No detalhe do colaborador, aba Equipes, inclua-o na "Equipe de teste" a partir de hoje.
-7. Entre com o Gestor da equipe e abra Colaboradores.
+4. Em Cargos, cadastre o cargo "Encarregado de teste".
+5. Em Equipes, crie a equipe "Equipe de teste" e defina um gestor (um usuário com o perfil Gestor).
+6. Em Colaboradores, clique em "Novo colaborador": escolha a pessoa física, a PJ pela qual
+   ela presta serviço (o formulário sugere as PJs da carga da planilha), o cargo
+   "Encarregado de teste", a empresa contratante e o centro de custo inicial.
+7. No detalhe do colaborador, em Centros de custo, clique em "Alterar rateio": ponha 50% na
+   obra inicial e 30% numa obra de **outra** empresa, escreva de onde vêm os 20% restantes e
+   salve a partir de hoje.
+8. No detalhe do colaborador, em Equipes, inclua-o na "Equipe de teste" a partir de hoje.
+9. Entre com o Gestor da equipe e abra Colaboradores.
 
 **Esperado:**
 - o cadastro novo começa pela busca do CPF, antes de qualquer outro campo:
@@ -165,7 +170,11 @@ ABL PRIME informar o significado de cada código. Depois disso, passa a mostrar 
   - o CPF que já está no sistema abre a pessoa existente, sem duplicar;
 - as alterações aparecem no histórico da pessoa e do colaborador;
 - o colaborador nasce em "pré-admissão" (a admissão completa, com contrato, chega na Entrega 3);
-- a obra só lista as obras da empresa escolhida;
+- o cargo cadastrado aparece no formulário do colaborador, e um cargo desativado não aparece;
+- o centro de custo inicial lista as obras de todas as empresas, como "empresa · obra";
+- o rateio mostra as duas obras e uma linha "Fora do UAU" com 20% e a descrição;
+- uma soma acima de 100% ou uma obra repetida é recusada com aviso;
+- a lista de colaboradores mostra a obra principal (a de maior percentual) com "(+1)";
 - a mesma pessoa física não abre um segundo colaborador enquanto o primeiro está aberto;
 - o Gestor vê só os colaboradores das equipes que gere.
 

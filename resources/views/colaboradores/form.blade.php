@@ -44,7 +44,7 @@
             @if ($cargos->isEmpty())<span class="text-muted small">Nenhum cargo cadastrado ainda.</span>@endif
         </div>
         <div class="col-sm-4 form-group">
-            <label for="empresa_id" class="text-semibold small">Empresa</label>
+            <label for="empresa_id" class="text-semibold small">Empresa contratante</label>
             <select id="empresa_id" name="empresa_id" class="form-select">
                 <option value="">Sem empresa</option>
                 @foreach ($empresas as $empresa)
@@ -53,13 +53,19 @@
             </select>
         </div>
         <div class="col-sm-4 form-group">
-            <label for="obra_id" class="text-semibold small">Obra (centro de custo)</label>
-            <select id="obra_id" name="obra_id" class="form-select" @disabled($colaborador->exists && $colaborador->obras()->vigentesEm(now())->count() > 1)>
-                <option value="">Sem obra</option>
-                @foreach ($obras as $obra)
-                    <option value="{{ $obra->id }}" data-empresa="{{ $obra->empresa_id }}" @selected($colaborador->obra_id === $obra->id)>{{ $obra->descricao }}</option>
-                @endforeach
-            </select>
+            <label for="obra_id" class="text-semibold small">Centro de custo inicial</label>
+            @if ($temRateio)
+                <input type="text" class="form-control" value="{{ $colaborador->obra?->descricao ?? '—' }}" disabled>
+                <span class="text-muted small">Para mudar, use "Centros de custo" no detalhe do colaborador.</span>
+            @else
+                <select id="obra_id" name="obra_id" class="form-select">
+                    <option value="">Sem centro de custo</option>
+                    @foreach ($obras as $obra)
+                        <option value="{{ $obra->id }}" @selected($colaborador->obra_id === $obra->id)>{{ \App\Models\ColaboradorObra::rotuloDaObra($obra) }}</option>
+                    @endforeach
+                </select>
+                <span class="text-muted small">Obra de qualquer empresa, com 100%. Vários centros de custo: no detalhe do colaborador.</span>
+            @endif
         </div>
     </div>
 
@@ -110,15 +116,6 @@
             buscador('pf-busca', 'pf-opcoes', 'pessoa_fisica_id', @json(route('pessoa-fisica.buscar')), mostrarSugestoes);
             buscador('pj-busca', 'pj-opcoes', 'pessoa_juridica_id', @json(route('pessoa-juridica.buscar')));
 
-            // A obra só lista as da empresa escolhida.
-            const empresa = document.getElementById('empresa_id');
-            const obra = document.getElementById('obra_id');
-            const filtrarObras = () => {
-                [...obra.options].forEach((o) => { o.hidden = !!o.value && !!empresa.value && o.dataset.empresa !== empresa.value; });
-                if (obra.selectedOptions[0]?.hidden) obra.value = '';
-            };
-            empresa.addEventListener('change', filtrarObras);
-            filtrarObras();
         })();
     </script>
     @endpush

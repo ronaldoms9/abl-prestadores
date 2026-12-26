@@ -22,17 +22,11 @@
         <dt class="col-sm-3">Cargo</dt>
         <dd class="col-sm-9">{{ $colaborador->cargo?->nome ?? '—' }}</dd>
 
-        <dt class="col-sm-3">Empresa</dt>
+        <dt class="col-sm-3">Empresa contratante</dt>
         <dd class="col-sm-9">{{ $colaborador->empresa?->razao_social ?? '—' }}</dd>
 
-        <dt class="col-sm-3">{{ $colaborador->obras->count() > 1 ? 'Obras' : 'Obra' }}</dt>
-        <dd class="col-sm-9">
-            @if ($colaborador->obras->count() > 1)
-                {{ $colaborador->obras->where('inicio', '<=', now())->map(fn ($o) => $o->obra->descricao.' ('.number_format((float) $o->percentual, 2, ',', '.').'%)')->implode(' · ') }}
-            @else
-                {{ $colaborador->obra?->descricao ?? '—' }}
-            @endif
-        </dd>
+        <dt class="col-sm-3">Obra principal</dt>
+        <dd class="col-sm-9">{{ $colaborador->obra ? \App\Models\ColaboradorObra::rotuloDaObra($colaborador->obra) : '—' }}</dd>
 
         <dt class="col-sm-3">Admissão</dt>
         <dd class="col-sm-9">{{ $colaborador->data_admissao?->format('d/m/Y') ?? '—' }}</dd>
@@ -105,7 +99,7 @@
         @endpermission
     @endpermission
 
-    @include('colaboradores._obras', ['recarregarUrl' => route('colaborador.show', $colaborador->id)])
+    @include('colaboradores._centros-de-custo')
 
     @permission('ferias-list')
         @include('colaboradores._ferias', ['recarregarUrl' => route('colaborador.show', $colaborador->id)])
@@ -199,6 +193,42 @@
                 ev.preventDefault();
                 axios.post(formRem.action, new FormData(formRem)).then((r) => { showNotify('Sucesso', r.data.message); recarregar(); }).catch(falha);
             });
+            const formRateio = document.getElementById('form-rateio');
+            if (formRateio) {
+                const linhas = document.getElementById('linhas-rateio');
+                const modelo = document.getElementById('modelo-linha-rateio');
+                const fmt = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+                const somar = () => {
+                    const soma = [...linhas.querySelectorAll('[data-campo="percentual"]')].reduce((t, i) => t + Math.round((parseFloat(i.value) || 0) * 100), 0) / 100;
+                    document.getElementById('soma-rateio').textContent = fmt(soma);
+                    document.getElementById('soma-rateio').classList.toggle('text-danger', soma > 100);
+                    document.getElementById('resto-rateio').textContent = fmt(Math.max(0, 100 - soma));
+                    document.getElementById('campo-descricao-fora').classList.toggle('invisible', soma >= 100);
+                };
+                const novaLinha = (dados = {}) => {
+                    const linha = modelo.content.firstElementChild.cloneNode(true);
+                    if (dados.obra_id) linha.querySelector('[data-campo="obra_id"]').value = dados.obra_id;
+                    if (dados.percentual) linha.querySelector('[data-campo="percentual"]').value = dados.percentual;
+                    linha.querySelector('.remover-linha').addEventListener('click', () => { linha.remove(); somar(); });
+                    linha.querySelector('[data-campo="percentual"]').addEventListener('input', somar);
+                    linhas.append(linha);
+                };
+                document.getElementById('abrir-rateio').addEventListener('click', (ev) => {
+                    ev.currentTarget.classList.add('d-none');
+                    formRateio.classList.remove('d-none');
+                    const atual = JSON.parse(document.getElementById('rateio-atual').textContent);
+                    (atual.length ? atual : [{}]).forEach(novaLinha);
+                    somar();
+                });
+                document.getElementById('nova-linha-rateio').addEventListener('click', () => { novaLinha(); somar(); });
+                formRateio.addEventListener('submit', (ev) => {
+                    ev.preventDefault();
+                    const dados = new FormData(formRateio);
+                    [...linhas.children].forEach((linha, i) => linha.querySelectorAll('[data-campo]').forEach((c) => dados.append(`obras[${i}][${c.dataset.campo}]`, c.value)));
+                    axios.post(formRateio.action, dados).then(() => { showNotify('Sucesso', 'Centros de custo alterados.'); recarregar(); }).catch(falha);
+                });
+            }
+
             const form = document.getElementById('form-equipe');
             if (form) form.addEventListener('submit', (ev) => {
                 ev.preventDefault();

@@ -39,6 +39,9 @@ composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 passo "Banco"
 php artisan migrate --force
 
+passo "Permissões e perfis (só acrescenta; não desfaz o que o administrador mudou)"
+php artisan db:seed --class=AcessosSeeder --force
+
 passo "Caches (config, rotas, views, eventos)"
 php artisan optimize
 

@@ -23,7 +23,7 @@ class ConflitosFerias
             ->where(fn ($q) => $q->whereDate('inicio', '<=', $fim)->where(fn ($w) => $w->whereNull('fim')->orWhereDate('fim', '>=', $inicio)))
             ->select('colaborador_id');
 
-        $obrasEmComum = ColaboradorObra::query()->where('colaborador_id', $colaborador->id)->vigentesEm($inicio)->pluck('obra_id')->unique()->values()->all();
+        $obrasEmComum = ColaboradorObra::query()->where('colaborador_id', $colaborador->id)->vigentesEm($inicio)->whereNotNull('obra_id')->pluck('obra_id')->unique()->values()->all();
         if ($obrasEmComum === [] && $colaborador->obra_id !== null) {
             $obrasEmComum = [$colaborador->obra_id];
         }

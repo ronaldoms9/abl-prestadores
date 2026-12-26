@@ -59,6 +59,12 @@ class Kernel extends ConsoleKernel
             ->dailyAt('07:00')
             ->onOneServer()
             ->withoutOverlapping();
+
+        // Rateio com data futura troca a obra principal no dia em que passa a valer (E1 fatia 7d).
+        $schedule->command('colaboradores:atualizar-obra-principal')
+            ->dailyAt('00:10')
+            ->onOneServer()
+            ->withoutOverlapping();
     }
 
     /**

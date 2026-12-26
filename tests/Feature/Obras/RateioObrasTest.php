@@ -104,18 +104,29 @@ class RateioObrasTest extends TestCase
     {
         $a = $this->obra('Alfa');
         $b = $this->obra('Beta');
-        $outraEmpresa = Obra::factory()->create(['descricao' => 'De fora']);
         $c = $this->colaborador();
         $pj = fn ($partes, $inicio = '2025-06-01') => fn () => $this->ratear($c, $partes, $inicio);
 
         $this->recusaCom($pj([]), 'ao menos uma obra');
-        $this->recusaCom($pj([['obra_id' => $a->id, 'percentual' => 60], ['obra_id' => $b->id, 'percentual' => 30]]), 'somar 100%');
+        $this->recusaCom($pj([['obra_id' => $a->id, 'percentual' => 60], ['obra_id' => $b->id, 'percentual' => 50]]), 'passa de 100%');
         $this->recusaCom($pj([['obra_id' => $a->id, 'percentual' => 50], ['obra_id' => $a->id, 'percentual' => 50]]), 'obra repetida');
         $this->recusaCom($pj([['obra_id' => $a->id, 'percentual' => 0], ['obra_id' => $b->id, 'percentual' => 100]]), 'entre 0,01% e 100%');
-        $this->recusaCom($pj([['obra_id' => $outraEmpresa->id, 'percentual' => 100]]), 'não pertence à empresa');
+        $this->recusaCom($pj([['obra_id' => Obra::factory()->create(['ativo' => false])->id, 'percentual' => 100]]), 'inativa');
         $this->recusaCom($pj([['obra_id' => 99999, 'percentual' => 100]]), 'Obra não encontrada');
         $this->recusaCom($pj([['obra_id' => $a->id, 'percentual' => 100]], '2024-12-01'), 'antes da admissão');
         $this->assertSame(0, ColaboradorObra::count());
+    }
+
+    public function test_aceita_obra_de_outra_empresa_e_soma_abaixo_de_100_vira_fora_do_uau(): void
+    {
+        $a = $this->obra('Alfa');
+        $deFora = Obra::factory()->create(['descricao' => 'De outra empresa']);
+        $c = $this->colaborador();
+
+        app(DefinirRateioObras::class)->executar($c, [['obra_id' => $a->id, 'percentual' => 50], ['obra_id' => $deFora->id, 'percentual' => 30]], Carbon::parse('2025-06-01'), 'SPE X');
+
+        $this->assertSame([[$a->id, '50.00', null], [$deFora->id, '30.00', null], [null, '20.00', 'SPE X']],
+            ColaboradorObra::where('colaborador_id', $c->id)->orderBy('id')->get()->map(fn ($l) => [$l->obra_id, $l->percentual, $l->descricao])->all());
     }
 
     public function test_recusa_comecar_em_mes_fechado(): void
@@ -147,7 +158,7 @@ class RateioObrasTest extends TestCase
         $this->assertSame($b->id, $c->fresh()->obra_id);
     }
 
-    public function test_obra_do_cadastro_vira_rateio_de_100_e_trocar_ou_tirar_a_obra_acompanha(): void
+    public function test_obra_do_cadastro_vira_rateio_de_100_e_depois_so_muda_pelo_detalhe(): void
     {
         $a = $this->obra('Alfa');
         $b = $this->obra('Beta');
@@ -157,12 +168,10 @@ class RateioObrasTest extends TestCase
         $c = app(SalvarColaborador::class)->executar(null, $dados($a->id));
         $this->assertSame([[$a->id, '100.00']], ColaboradorObra::where('colaborador_id', $c->id)->vigentes()->get()->map(fn ($l) => [$l->obra_id, $l->percentual])->all());
 
+        // Regra da E1 (fatia 7d): com rateio, o formulário não troca o centro de custo.
         $c = app(SalvarColaborador::class)->executar($c, ['pessoa_juridica_id' => $pj->id, 'empresa_id' => $this->empresa->id, 'obra_id' => $b->id]);
-        $vigentes = ColaboradorObra::where('colaborador_id', $c->id)->vigentes()->get();
-        $this->assertSame([$b->id], $vigentes->pluck('obra_id')->all());
-
-        app(SalvarColaborador::class)->executar($c, ['pessoa_juridica_id' => $pj->id, 'empresa_id' => $this->empresa->id, 'obra_id' => null]);
-        $this->assertSame(0, ColaboradorObra::where('colaborador_id', $c->id)->vigentes()->count());
+        $this->assertSame([$a->id], ColaboradorObra::where('colaborador_id', $c->id)->vigentes()->pluck('obra_id')->all());
+        $this->assertSame($a->id, $c->fresh()->obra_id);
     }
 
     public function test_quem_esta_em_varias_obras_nao_tem_a_obra_trocada_pelo_cadastro(): void
@@ -273,7 +282,7 @@ class RateioObrasTest extends TestCase
         $this->ratear($c, [['obra_id' => $a->id, 'percentual' => 100]]);
         $competencia = app(AbrirCompetencia::class)->executar('2026-09');
 
-        $this->ratear($c, [['obra_id' => $a->id, 'percentual' => 50], ['obra_id' => $b->id, 'percentual' => 50]], '2026-10-01');
+        // Mesma data do rateio vigente: substitui (E1 fatia 7d; não dá para começar antes dele).
         $this->ratear($c, [['obra_id' => $a->id, 'percentual' => 25], ['obra_id' => $b->id, 'percentual' => 75]], '2025-01-01');
         app(CalcularFechamentoColaborador::class)->executar($c->fresh(), $competencia);
         $f = Fechamento::where('colaborador_id', $c->id)->firstOrFail();
@@ -348,14 +357,14 @@ class RateioObrasTest extends TestCase
         $c = $this->colaborador();
         $this->actingAs($this->usuarioCom('colaborador-list', 'colaborador-edit'));
 
-        $this->postJson(route('colaborador.obras.store', $c->id), ['inicio' => '2026-10-01', 'obras' => [['obra_id' => $a->id, 'percentual' => 70], ['obra_id' => $b->id, 'percentual' => 20]]])
+        $this->postJson(route('colaborador.centros-de-custo.store', $c->id), ['inicio' => '2026-10-01', 'obras' => [['obra_id' => $a->id, 'percentual' => 70], ['obra_id' => $b->id, 'percentual' => 40]]])
             ->assertStatus(422)->assertJsonFragment(['success' => false]);
-        $this->postJson(route('colaborador.obras.store', $c->id), ['inicio' => '2026-10-01', 'obras' => [['obra_id' => $a->id, 'percentual' => 70], ['obra_id' => $b->id, 'percentual' => 30]]])
+        $this->postJson(route('colaborador.centros-de-custo.store', $c->id), ['inicio' => '2026-10-01', 'obras' => [['obra_id' => $a->id, 'percentual' => 70], ['obra_id' => $b->id, 'percentual' => 30]]])
             ->assertOk()->assertJson(['success' => true]);
 
         $this->get(route('colaborador.show', $c->id))->assertOk()
-            ->assertSee('Obras e rateio')->assertSee('70,00%')->assertSee('Alfa (70,00%) · Beta (30,00%)', false);
-        $this->get(route('colaborador.form', $c->id))->assertOk()->assertSee('disabled', false);
+            ->assertSee('Centros de custo')->assertSee('70,00%')->assertSee('30,00%');
+        $this->get(route('colaborador.form', $c->id))->assertOk()->assertSee('Para mudar, use');
     }
 
     public function test_conferencia_mostra_o_rateio_so_quando_ha_mais_de_uma_obra(): void
@@ -379,7 +388,7 @@ class RateioObrasTest extends TestCase
         $c = $this->colaborador();
         $this->actingAs($this->usuarioCom('colaborador-list'));
 
-        $this->postJson(route('colaborador.obras.store', $c->id), [])->assertForbidden();
-        $this->get(route('colaborador.show', $c->id))->assertOk()->assertDontSee('id="form-obras"', false);
+        $this->postJson(route('colaborador.centros-de-custo.store', $c->id), [])->assertForbidden();
+        $this->get(route('colaborador.show', $c->id))->assertOk()->assertDontSee('id="form-rateio"', false);
     }
 }

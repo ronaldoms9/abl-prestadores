@@ -47,6 +47,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Competência aprovada (ou fechada) não aceita mais lançamentos com data no mês (E4, fatia 7).
         $this->app->bind(\App\Support\Competencias\CompetenciaFechada::class, \App\Support\Competencias\CompetenciasAprovadas::class);
+        // Centros de custo (E1 fatia 7d) com a trava de mês fechado da E4.
+        $this->app->bind(\App\Actions\Cadastros\DefinirCentrosDeCusto::class, \App\Actions\Cadastros\DefinirRateioObras::class);
         $this->app->singleton(Sanitizador::class, fn () => new Sanitizador(config('uau.campos_ocultos', [])));
         $this->app->bind(UauClient::class, fn ($app) => new UauClient($app->make(RegistroIntegracao::class), config('uau')));
         $this->app->bind(FakeUauClient::class, fn ($app) => new FakeUauClient($app->make(RegistroIntegracao::class), config('uau.fake_fixtures')));

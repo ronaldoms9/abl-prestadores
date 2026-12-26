@@ -14,17 +14,21 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('colaborador_obras', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('colaborador_id')->constrained('colaboradores')->cascadeOnDelete();
-            $table->foreignId('obra_id')->constrained('obras')->restrictOnDelete();
-            $table->decimal('percentual', 5, 2);
-            $table->date('inicio');
-            $table->date('fim')->nullable();
-            $table->auditoria();
-            $table->index(['colaborador_id', 'fim']);
-            $table->index(['obra_id', 'fim']);
-        });
+        // Onde a E1 (fatia 7d) chegou antes, a tabela já existe com os centros de custo: não recria nem recarrega.
+        $criouRateio = ! Schema::hasTable('colaborador_obras');
+        if ($criouRateio) {
+            Schema::create('colaborador_obras', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('colaborador_id')->constrained('colaboradores')->cascadeOnDelete();
+                $table->foreignId('obra_id')->constrained('obras')->restrictOnDelete();
+                $table->decimal('percentual', 5, 2);
+                $table->date('inicio');
+                $table->date('fim')->nullable();
+                $table->auditoria();
+                $table->index(['colaborador_id', 'fim']);
+                $table->index(['obra_id', 'fim']);
+            });
+        }
 
         Schema::create('fechamento_rateios', function (Blueprint $table) {
             $table->id();
@@ -42,15 +46,17 @@ return new class extends Migration
 
         $agora = now();
 
-        DB::table('colaboradores')->whereNotNull('obra_id')->whereNull('deleted_at')
-            ->select(['id', 'obra_id', 'data_admissao'])->orderBy('id')
-            ->each(function ($c) use ($agora) {
-                DB::table('colaborador_obras')->insert([
-                    'colaborador_id' => $c->id, 'obra_id' => $c->obra_id, 'percentual' => 100,
-                    'inicio' => $c->data_admissao ?? $agora->toDateString(), 'fim' => null,
-                    'created_at' => $agora, 'updated_at' => $agora,
-                ]);
-            });
+        if ($criouRateio) {
+            DB::table('colaboradores')->whereNotNull('obra_id')->whereNull('deleted_at')
+                ->select(['id', 'obra_id', 'data_admissao'])->orderBy('id')
+                ->each(function ($c) use ($agora) {
+                    DB::table('colaborador_obras')->insert([
+                        'colaborador_id' => $c->id, 'obra_id' => $c->obra_id, 'percentual' => 100,
+                        'inicio' => $c->data_admissao ?? $agora->toDateString(), 'fim' => null,
+                        'created_at' => $agora, 'updated_at' => $agora,
+                    ]);
+                });
+        }
 
         DB::table('fechamentos')->join('colaboradores', 'colaboradores.id', '=', 'fechamentos.colaborador_id')
             ->whereNull('fechamentos.deleted_at')
@@ -69,6 +75,6 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('fechamento_rateios');
-        Schema::dropIfExists('colaborador_obras');
+        // colaborador_obras fica: é dos centros de custo da E1 (2026_12_26_100001).
     }
 };

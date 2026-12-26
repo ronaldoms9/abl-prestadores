@@ -73,17 +73,21 @@ class ColaboradorTest extends TestCase
         $this->assertSame(2, Colaborador::where('pessoa_fisica_id', $pf->id)->count(), 'histórico com mais de uma PJ');
     }
 
-    public function test_obra_precisa_ser_da_empresa(): void
+    public function test_centro_de_custo_inicial_aceita_obra_de_outra_empresa_com_100_por_cento(): void
     {
         $empresa = Empresa::factory()->create();
         $outraObra = Obra::factory()->create();
 
         $this->actingAs($this->rh())
             ->postJson(route('colaborador.store'), $this->dados(extra: ['empresa_id' => $empresa->id, 'obra_id' => $outraObra->id]))
-            ->assertStatus(422)
-            ->assertJsonPath('message', fn ($m) => str_contains($m, 'obra'));
+            ->assertOk();
 
-        $this->postJson(route('colaborador.store'), $this->dados(extra: ['obra_id' => $outraObra->id]))->assertStatus(422);
+        $c = Colaborador::firstOrFail();
+        $this->assertSame($empresa->id, $c->empresa_id);
+        $this->assertSame($outraObra->id, $c->obra_id);
+        $linha = $c->centrosDeCusto()->sole();
+        $this->assertSame('100.00', $linha->percentual);
+        $this->assertSame(now()->toDateString(), $linha->inicio->toDateString());
     }
 
     public function test_vinculo_sugerido_da_planilha_e_marcado_como_utilizado(): void

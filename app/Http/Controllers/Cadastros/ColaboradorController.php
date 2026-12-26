@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Cadastros;
 
 use App\Actions\Beneficios\BeneficioVigente;
-use App\Actions\Cadastros\DefinirRateioObras;
+use App\Actions\Cadastros\DefinirCentrosDeCusto;
 use App\Actions\Cadastros\SalvarColaborador;
 use App\Models\Beneficio;
 use App\Support\Admissao\ItensAutomaticos;
@@ -18,6 +18,7 @@ use App\Models\Cargo;
 use App\Models\Colaborador;
 use App\Models\ColaboradorEquipe;
 use App\Models\DocumentoTipo;
+use App\Models\ColaboradorObra;
 use App\Models\Empresa;
 use App\Models\Equipe;
 use App\Models\Obra;
@@ -33,7 +34,7 @@ use Illuminate\Validation\ValidationException;
 use Yajra\DataTables\DataTables;
 use Yajra\DataTables\Html\Builder;
 
-/** Colaboradores: a PF ligada à PJ, ao cargo, à empresa, à obra e às equipes (E2). */
+/** Colaboradores: a PF ligada à PJ, ao cargo, à empresa contratante, aos centros de custo e às equipes (E2; centros de custo na E1 fatia 7d). */
 class ColaboradorController extends Controller
 {
     use ValidaFormulario;
@@ -88,9 +89,9 @@ class ColaboradorController extends Controller
             ->when($veBeneficios, fn ($q) => $q->with(['beneficios' => fn ($b) => $b->orderByRaw('fim is not null')->orderByDesc('inicio'), 'beneficios.beneficio']))
             ->when($veRemuneracao, fn ($q) => $q->with(['remuneracoes' => fn ($r) => $r->orderByDesc('vigencia_inicio')->orderByDesc('id')]))
             ->with([
-                'pessoaFisica', 'pessoaJuridica', 'cargo', 'empresa', 'obra',
-                'obras' => fn ($o) => $o->where(fn ($w) => $w->whereNull('fim')->orWhereDate('fim', '>', now()->toDateString()))->orderBy('inicio'),
-                'obras.obra',
+                'pessoaFisica', 'pessoaJuridica', 'cargo', 'empresa', 'obra.empresa',
+                'centrosDeCusto' => fn ($q) => $q->orderByDesc('inicio')->orderByRaw('obra_id is null')->orderByDesc('percentual')->orderBy('id'),
+                'centrosDeCusto.obra.empresa',
                 'vinculosEquipe' => fn ($q) => $q->orderByRaw('fim is not null')->orderByDesc('inicio'),
                 'vinculosEquipe.equipe',
                 // Quem não vê remuneração também não vê, no histórico, que ela foi definida.
@@ -104,11 +105,13 @@ class ColaboradorController extends Controller
             : collect();
 
         $verDocumentos = auth()->user()->can('documento-list');
+        $hoje = now()->toDateString();
+        $vigencias = $colaborador->centrosDeCusto->groupBy(fn (ColaboradorObra $l) => $l->inicio->toDateString());
+        $vigente = $colaborador->centrosDeCusto->filter(fn (ColaboradorObra $l) => $l->inicio->toDateString() <= $hoje && ($l->fim === null || $l->fim->toDateString() > $hoje))->values();
 
         return view('colaboradores.show', [
             'colaborador' => $colaborador,
             'equipesLivres' => $equipesLivres,
-            'obrasDisponiveis' => auth()->user()->can('colaborador-edit') ? Obra::ativos()->when($colaborador->empresa_id, fn ($q, $e) => $q->where('empresa_id', $e))->orderBy('descricao')->get(['id', 'codigo', 'descricao']) : collect(),
             'tiposDocumento' => auth()->user()->can('documento-edit') ? DocumentoTipo::paraDono('colaborador')->orderBy('nome')->get() : null,
             'tiposQualificacao' => auth()->user()->can('qualificacao-edit') ? QualificacaoTipo::ativos()->orderBy('nome')->get() : null,
             'situacaoQualificacoes' => auth()->user()->can('qualificacao-list') ? app(SituacaoQualificacoes::class)->situacao($colaborador, now(), (int) config('cadastros.alertas.qualificacoes_dias')) : null,
@@ -117,6 +120,9 @@ class ColaboradorController extends Controller
             'beneficiosAtuais' => $veBeneficios ? app(BeneficioVigente::class)->listaEm($colaborador, now())->keyBy(fn ($i) => $i['vinculo']->id) : collect(),
             'beneficiosDisponiveis' => auth()->user()->can('colaborador-beneficio-edit') ? Beneficio::ativos()->orderBy('nome')->get() : collect(),
             'vencidos' => $verDocumentos ? app(DocumentosAVencer::class)->vencidosDoColaborador($colaborador, now()) : collect(),
+            'centrosVigentes' => $vigente,
+            'vigenciasDeCentros' => $vigencias,
+            'obrasParaRateio' => auth()->user()->can('colaborador-edit') ? self::obrasParaEscolha() : collect(),
         ]);
     }
 
@@ -132,7 +138,8 @@ class ColaboradorController extends Controller
             'colaborador' => $colaborador,
             'cargos' => Cargo::ativos()->orderBy('nome')->get(),
             'empresas' => Empresa::ativos()->orderBy('razao_social')->get(),
-            'obras' => Obra::ativos()->orderBy('descricao')->get(),
+            'obras' => self::obrasParaEscolha(),
+            'temRateio' => $colaborador->exists && $colaborador->centrosDeCusto()->exists(),
         ]);
     }
 
@@ -152,7 +159,7 @@ class ColaboradorController extends Controller
             'pessoa_juridica_id' => 'pessoa jurídica',
             'cargo_id' => 'cargo',
             'empresa_id' => 'empresa',
-            'obra_id' => 'obra',
+            'obra_id' => 'centro de custo inicial',
         ]);
 
         try {
@@ -162,6 +169,35 @@ class ColaboradorController extends Controller
         }
 
         return response()->json(['success' => true, 'message' => 'Colaborador salvo.', 'data' => []]);
+    }
+
+    /** Altera os centros de custo a partir de uma data (só colaborador-edit, D7d.10). */
+    public function centrosDeCustoStore(Request $request, DefinirCentrosDeCusto $definir, $id)
+    {
+        $colaborador = Colaborador::findOrFail($id);
+
+        $validos = $this->validarFormulario($request, $request->all(), [
+            'inicio' => ['required', 'date'],
+            'obras' => ['required', 'array', 'max:50'],
+            'obras.*.obra_id' => ['nullable'],
+            'obras.*.percentual' => ['nullable'],
+            'descricao' => ['nullable', 'string', 'max:255'],
+        ], ['inicio' => 'a partir de', 'obras' => 'obras', 'descricao' => 'descrição da parte fora do UAU']);
+
+        try {
+            $definir->executar($colaborador, array_values($validos['obras']), Carbon::parse($validos['inicio']), $validos['descricao'] ?? null);
+        } catch (ValidationException $e) {
+            return response()->json(['success' => false, 'message' => implode(' ', $e->validator->errors()->all()), 'data' => null], 422);
+        }
+
+        return response()->json(['success' => true, 'message' => 'Centros de custo alterados.', 'data' => []]);
+    }
+
+    /** Obras ativas de todas as empresas, como "Empresa · Obra" (D7d.3). */
+    private static function obrasParaEscolha()
+    {
+        return Obra::ativos()->with('empresa')->get()
+            ->sortBy(fn (Obra $o) => mb_strtolower(ColaboradorObra::rotuloDaObra($o)))->values();
     }
 
     /** PJs sugeridas pela carga da planilha para a PF escolhida, ainda não utilizadas. */
@@ -203,26 +239,6 @@ class ColaboradorController extends Controller
     }
 
     /** Define em quais obras o colaborador atua e quanto de cada uma, a partir de uma data (E4, fatia 10). */
-    public function obrasStore(Request $request, DefinirRateioObras $definir, $id)
-    {
-        $colaborador = Colaborador::findOrFail($id);
-
-        $validos = $this->validarFormulario($request, $request->all(), [
-            'inicio' => ['required', 'date'],
-            'obras' => ['required', 'array', 'min:1'],
-            'obras.*.obra_id' => ['required', 'integer'],
-            'obras.*.percentual' => ['required', 'numeric'],
-        ], ['inicio' => 'data de início', 'obras' => 'obras', 'obras.*.obra_id' => 'obra', 'obras.*.percentual' => 'percentual']);
-
-        try {
-            $definir->executar($colaborador, array_values($validos['obras']), Carbon::parse($validos['inicio']));
-        } catch (ValidationException $e) {
-            return response()->json(['success' => false, 'message' => implode(' ', $e->validator->errors()->all()), 'data' => null], 422);
-        }
-
-        return response()->json(['success' => true, 'message' => 'Rateio de obras salvo.', 'data' => []]);
-    }
-
     public function equipeEncerrar(Request $request, EncerrarVinculo $encerrar, $id)
     {
         $vinculo = ColaboradorEquipe::with(['colaborador', 'equipe'])->findOrFail($id);
@@ -250,6 +266,7 @@ class ColaboradorController extends Controller
         $query = Colaborador::query()
             ->visiveisPara(auth()->user())
             ->with(['pessoaFisica', 'pessoaJuridica', 'cargo', 'obra'])
+            ->withCount(['centrosDeCustoVigentes as obras_vigentes' => fn ($q) => $q->whereNotNull('obra_id')])
             ->latest('id');
 
         match ($filtros['situacao'] ?? 'abertos') {
@@ -279,7 +296,7 @@ class ColaboradorController extends Controller
             ->addColumn('nome', fn (Colaborador $c) => e($c->pessoaFisica->nome).'<br><small class="text-muted">'.$c->pessoaFisica->cpf_formatado.'</small>')
             ->addColumn('pessoa_juridica', fn (Colaborador $c) => e($c->pessoaJuridica->razao_social).'<br><small class="text-muted">'.$c->pessoaJuridica->cnpj_formatado.'</small>')
             ->addColumn('cargo', fn (Colaborador $c) => e($c->cargo?->nome ?? '—'))
-            ->addColumn('obra', fn (Colaborador $c) => e($c->obra?->descricao ?? '—'))
+            ->addColumn('obra', fn (Colaborador $c) => e(($c->obra?->descricao ?? '—').($c->obras_vigentes > 1 ? ' (+'.($c->obras_vigentes - 1).')' : '')))
             ->addColumn('situacao', fn (Colaborador $c) => '<span class="badge text-bg-'.($c->status === StatusColaborador::Ativo ? 'success' : ($c->status === StatusColaborador::Desligado ? 'secondary' : 'warning')).'">'.e($c->status->rotulo()).'</span>')
             ->addColumn('action', fn (Colaborador $c) => view('colaboradores._acoes', ['colaborador' => $c]))
             ->rawColumns(['nome', 'pessoa_juridica', 'situacao', 'action'])

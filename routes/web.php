@@ -335,7 +335,7 @@ Route::group(['middleware' => 'auth'], function () {
         $b = App\Http\Controllers\Cadastros\ColaboradorBeneficioController::class;
         Route::post('/{id}/beneficios', [$b, 'store'])->whereNumber('id')->name('colaborador.beneficio.store')->middleware('permission:colaborador-beneficio-edit');
         Route::post('/beneficios/{id}/encerrar', [$b, 'encerrar'])->whereNumber('id')->name('colaborador.beneficio.encerrar')->middleware('permission:colaborador-beneficio-edit');
-        Route::post('/{id}/obras', [$c, 'obrasStore'])->whereNumber('id')->name('colaborador.obras.store')->middleware('permission:colaborador-edit');
+        Route::post('/{id}/centros-de-custo', [$c, 'centrosDeCustoStore'])->whereNumber('id')->name('colaborador.centros-de-custo.store')->middleware('permission:colaborador-edit');
         Route::post('/{id}/equipes', [$c, 'equipeStore'])->whereNumber('id')->name('colaborador.equipe.store')->middleware('permission:colaborador-edit');
         Route::get('/{id}', [$c, 'show'])->whereNumber('id')->name('colaborador.show')->middleware('permission:colaborador-list');
     });

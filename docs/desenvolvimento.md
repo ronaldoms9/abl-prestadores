@@ -135,6 +135,14 @@ Código em `app/Integrations/Uau/`. Tudo passa pela interface `UauGateway`.
   `pessoa-create`). Procura no sistema e, se não achar, no UAU pelo `BuscarPessoaUauJob`, na
   fila `uau-busca`, que o Horizon lê antes da `uau`. Achou no UAU: importa e abre a edição;
   não achou: abre o cadastro com o documento preenchido. Com o simulado, `52998224725` existe.
+- **Cargos e centros de custo** (fatia 7d). Cargos: cadastro simples (`cargo-*`); a remuneração é
+  da E2. Centros de custo do colaborador em `colaborador_obras`, com vigência (`TemVigencia`):
+  obras de qualquer empresa, a soma das obras vai até 100% e o que falta é a linha sem obra
+  ("Fora do UAU", com `descricao`). As linhas de cada vigência somam 100. Uma regra só:
+  `DefinirCentrosDeCusto`. A `obra_id` do colaborador é a obra principal (maior percentual
+  vigente hoje); rateio com data futura troca a principal no dia, pelo
+  `colaboradores:atualizar-obra-principal` (00:10). O `deploy.sh` roda o `AcessosSeeder`, que
+  leva as permissões novas aos perfis da produção.
 - **Carga por planilha** (botão Carregar planilha da tela Pessoas, permissão `pessoa-importar`):
   colunas `cpf` e `cnpj`, até `UAU_PLANILHA_MAX_LINHAS` linhas (2000). Cabeçalho errado
   recusa o arquivo; dígito verificador errado marca a linha sem consultar o UAU. As
