@@ -142,7 +142,10 @@ Código em `app/Integrations/Uau/`. Tudo passa pela interface `UauGateway`.
   desligada (`nao_validar_campos_obrigatorios`), porque quebra em cadastros que já existem. O UAU
   substitui a lista de telefones. Quem tem login do UAU Web não é gravado (o UAU apagaria o login).
   Testado no UAU real em 26/12/2026 com uma PF; PJ e inclusão não foram testadas no real.
-  `uau:enviar-pessoas [--erros]` reenvia as pendentes.
+  Desde a fatia 7f, salvar só marca a pessoa como pendente: o envio é feito na sincronização
+  (agendada às 05:00 ou "Sincronizar agora"), cujo primeiro elo é o `EnviarPessoasPendentesJob`.
+  "Enviar ao UAU de novo" e "Usar o deste sistema" também esperam a sincronização. Pessoas com erro
+  não voltam sozinhas. `uau:enviar-pessoas [--erros]` envia as pendentes na hora, pelo servidor.
 - **Cargos e centros de custo** (fatia 7d). Cargos: cadastro simples (`cargo-*`); a remuneração é
   da E2. Centros de custo do colaborador em `colaborador_obras`, com vigência (`TemVigencia`):
   obras de qualquer empresa, a soma das obras vai até 100% e o que falta é a linha sem obra

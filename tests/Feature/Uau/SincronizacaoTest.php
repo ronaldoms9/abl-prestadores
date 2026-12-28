@@ -8,6 +8,7 @@ use App\Integrations\Uau\Conciliacao;
 use App\Integrations\Uau\Exceptions\UauRejeitou;
 use App\Integrations\Uau\Jobs\ConciliarPessoasJob;
 use App\Integrations\Uau\Jobs\ConcluirSincronizacaoJob;
+use App\Integrations\Uau\Jobs\EnviarPessoasPendentesJob;
 use App\Integrations\Uau\Jobs\ImportarEmpresasJob;
 use App\Integrations\Uau\Jobs\ImportarObrasJob;
 use App\Integrations\Uau\OperacaoUau;
@@ -80,6 +81,7 @@ class SincronizacaoTest extends TestCase
         $this->assertSame('Interrompida: o worker parou antes de concluir.', $antiga->fresh()->erro);
         $this->assertSame(StatusSincronizacao::EmAndamento, $nova->status);
         Bus::assertChained([
+            EnviarPessoasPendentesJob::class,
             ImportarEmpresasJob::class,
             ImportarObrasJob::class,
             ConciliarPessoasJob::class,

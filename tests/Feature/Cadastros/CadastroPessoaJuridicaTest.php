@@ -41,7 +41,10 @@ class CadastroPessoaJuridicaTest extends TestCase
         $pj = PessoaJuridica::with('responsavelAtual')->firstOrFail();
         $this->assertSame('11222333000181', $pj->cnpj);
         $this->assertSame($pf->id, $pj->responsavelAtual->pessoa_fisica_id);
-        // Gravada no UAU simulado pela fila (E2 fatia 4).
+        // Fica pendente e é gravada no UAU simulado na sincronização (E1 fatia 7f).
+        $this->assertSame(\App\Enums\EnvioUau::Pendente, $pj->uau_envio);
+        (new \App\Integrations\Uau\Jobs\EnviarPessoasPendentesJob())->handle();
+        $pj->refresh();
         $this->assertNotNull($pj->uau_codigo);
         $this->assertSame(\App\Enums\EnvioUau::Sincronizada, $pj->uau_envio);
     }

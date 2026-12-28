@@ -126,7 +126,7 @@ class PessoaController extends Controller
         $gravaNoUau = class_exists(\App\Actions\Uau\EnviarPessoa::class) && \App\Actions\Uau\EnviarPessoa::habilitada();
 
         return $gravaNoUau
-            ? 'Pessoas vindas do UAU se atualizam na sincronização diária; as cadastradas ou alteradas aqui são gravadas no UAU pela fila.'
+            ? 'Pessoas vindas do UAU se atualizam na sincronização diária. As cadastradas ou alteradas aqui são gravadas no UAU nessa mesma sincronização.'
             : 'Pessoas vindas do UAU se atualizam na sincronização diária; as cadastradas aqui ficam só neste sistema até a gravação no UAU ser ligada.';
     }
 

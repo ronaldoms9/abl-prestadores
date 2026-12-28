@@ -6,6 +6,7 @@ use App\Enums\OrigemSincronizacao;
 use App\Enums\StatusSincronizacao;
 use App\Integrations\Uau\Jobs\ConciliarPessoasJob;
 use App\Integrations\Uau\Jobs\ConcluirSincronizacaoJob;
+use App\Integrations\Uau\Jobs\EnviarPessoasPendentesJob;
 use App\Integrations\Uau\Jobs\ImportarEmpresasJob;
 use App\Integrations\Uau\Jobs\ImportarObrasJob;
 use App\Models\Sincronizacao;
@@ -39,7 +40,7 @@ class SincronizarAgoraTest extends TestCase
         $sincronizacao = Sincronizacao::sole();
         $this->assertSame(OrigemSincronizacao::Manual, $sincronizacao->origem);
         $this->assertSame($this->usuario->id, $sincronizacao->created_by);
-        Bus::assertChained([ImportarEmpresasJob::class, ImportarObrasJob::class, ConciliarPessoasJob::class, ConcluirSincronizacaoJob::class]);
+        Bus::assertChained([EnviarPessoasPendentesJob::class, ImportarEmpresasJob::class, ImportarObrasJob::class, ConciliarPessoasJob::class, ConcluirSincronizacaoJob::class]);
         $this->assertDatabaseHas('activity_log', [
             'event' => 'sincronizacao-solicitada',
             'subject_type' => 'sincronizacao',

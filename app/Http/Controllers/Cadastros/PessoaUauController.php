@@ -6,7 +6,6 @@ use App\Actions\Cadastros\ResolverConflitoUau;
 use App\Actions\Uau\EnviarPessoa;
 use App\Enums\EnvioUau;
 use App\Http\Controllers\Controller;
-use App\Integrations\Uau\Jobs\EnviarPessoaUauJob;
 use App\Models\PessoaFisica;
 use App\Models\PessoaJuridica;
 use App\Support\Auditoria;
@@ -19,7 +18,7 @@ use Illuminate\Validation\Rule;
 /**
  * Ações do envio de PF e PJ ao UAU na tela da pessoa (E2 fatia 4): enviar de
  * novo depois de um erro e resolver um conflito. Nenhuma chama o UAU na hora:
- * o envio vai pela fila.
+ * a pessoa fica pendente e vai na próxima sincronização (E1 fatia 7f).
  */
 class PessoaUauController extends Controller
 {
@@ -32,11 +31,10 @@ class PessoaUauController extends Controller
         }
 
         EnviarPessoa::marcarPendente($pessoa);
-        EnviarPessoaUauJob::dispatch($pessoa->getMorphClass(), $pessoa->id);
         Auditoria::registrar('pessoa-uau-reenviada', $pessoa, [], auth()->user());
 
         return $this->resposta(true, EnviarPessoa::habilitada()
-            ? 'Envio ao UAU colocado na fila.'
+            ? 'Pessoa marcada para envio. Ela vai ao UAU na próxima sincronização.'
             : 'Pessoa marcada como pendente. A gravação no UAU ainda não foi ligada.');
     }
 
@@ -54,7 +52,7 @@ class PessoaUauController extends Controller
 
         return $this->resposta(true, $dados['lado'] === ResolverConflitoUau::UAU
             ? 'Dados do UAU aplicados na pessoa.'
-            : 'Envio ao UAU colocado na fila com os dados do sistema.');
+            : 'Os dados do sistema vão ao UAU na próxima sincronização.');
     }
 
     private function pessoa(string $cadastro, int $id): PessoaFisica|PessoaJuridica

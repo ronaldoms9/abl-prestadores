@@ -12,7 +12,8 @@ use App\Models\PessoaFisica;
 use App\Models\PessoaJuridica;
 
 /**
- * Grava uma PF ou PJ no UAU (E2 fatia 4, D4.5). Chamada só pelo EnviarPessoaUauJob.
+ * Grava uma PF ou PJ no UAU (E2 fatia 4, D4.5). Chamada só pelo EnviarPessoaUauJob,
+ * que a sincronização põe na fila para as pendentes (E1 fatia 7f).
  *
  * Sempre consulta antes de gravar: é o que evita incluir a mesma pessoa duas
  * vezes quando uma inclusão dá timeout depois de gravar, e o que detecta uma
@@ -46,6 +47,27 @@ class EnviarPessoa
     public static function marcarPendente(PessoaFisica|PessoaJuridica $pessoa): void
     {
         $pessoa->forceFill(['uau_envio' => EnvioUau::Pendente, 'uau_envio_erro' => null])->saveQuietly();
+    }
+
+    /**
+     * Coloca na fila 'uau' o envio de cada PF e PJ pendente (e, com $comErros,
+     * das que tiveram erro). Conflitos ficam de fora: pedem a escolha do RH.
+     * Usado pela sincronização (E1 fatia 7f) e pelo uau:enviar-pessoas.
+     */
+    public static function enfileirarPendentes(bool $comErros = false): int
+    {
+        $situacoes = [EnvioUau::Pendente->value, ...($comErros ? [EnvioUau::Erro->value] : [])];
+        $total = 0;
+
+        foreach ([PessoaFisica::class, PessoaJuridica::class] as $model) {
+            $model::query()->whereIn('uau_envio', $situacoes)->select('id')->lazyById(200)
+                ->each(function ($pessoa) use (&$total) {
+                    \App\Integrations\Uau\Jobs\EnviarPessoaUauJob::dispatch($pessoa->getMorphClass(), $pessoa->id);
+                    $total++;
+                });
+        }
+
+        return $total;
     }
 
     public static function marcarErro(PessoaFisica|PessoaJuridica $pessoa, string $mensagem): void

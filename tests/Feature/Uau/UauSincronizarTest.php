@@ -5,6 +5,7 @@ namespace Tests\Feature\Uau;
 use App\Enums\OrigemSincronizacao;
 use App\Integrations\Uau\Jobs\ConciliarPessoasJob;
 use App\Integrations\Uau\Jobs\ConcluirSincronizacaoJob;
+use App\Integrations\Uau\Jobs\EnviarPessoasPendentesJob;
 use App\Integrations\Uau\Jobs\ImportarEmpresasJob;
 use App\Integrations\Uau\Jobs\ImportarObrasJob;
 use App\Models\Sincronizacao;
@@ -27,7 +28,7 @@ class UauSincronizarTest extends TestCase
             ->assertSuccessful();
 
         $this->assertSame(OrigemSincronizacao::Agendada, Sincronizacao::sole()->origem);
-        Bus::assertChained([ImportarEmpresasJob::class, ImportarObrasJob::class, ConciliarPessoasJob::class, ConcluirSincronizacaoJob::class]);
+        Bus::assertChained([EnviarPessoasPendentesJob::class, ImportarEmpresasJob::class, ImportarObrasJob::class, ConciliarPessoasJob::class, ConcluirSincronizacaoJob::class]);
     }
 
     public function test_com_outra_em_andamento_avisa_e_sai_com_sucesso(): void

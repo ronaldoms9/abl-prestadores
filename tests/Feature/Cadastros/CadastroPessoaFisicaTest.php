@@ -38,7 +38,13 @@ class CadastroPessoaFisicaTest extends TestCase
         $this->assertSame('Maria da Silva', $pf->nome);
         $this->assertSame('Goiânia', $pf->endereco->cidade);
         $this->assertSame('74805000', $pf->endereco->cep);
-        // O CPF já existe no UAU simulado: o envio para em conflito, sem ligar o código (E2 fatia 4, D4.5).
+        // Fica pendente até a sincronização (E1 fatia 7f, D7f.1).
+        $this->assertNull($pf->uau_codigo);
+        $this->assertSame(\App\Enums\EnvioUau::Pendente, $pf->uau_envio);
+
+        // Na sincronização o CPF já existe no UAU simulado: o envio para em conflito, sem ligar o código (D4.5).
+        (new \App\Integrations\Uau\Jobs\EnviarPessoasPendentesJob())->handle();
+        $pf->refresh();
         $this->assertNull($pf->uau_codigo);
         $this->assertSame(\App\Enums\EnvioUau::Conflito, $pf->uau_envio);
         $this->assertTrue($pf->ativo);
