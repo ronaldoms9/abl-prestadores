@@ -11,12 +11,7 @@
 
 @section('content')
     @include('cadastros._aviso-busca-uau', ['motivo' => $buscaUau ?? null])
-    @if ($pessoa->uau_codigo)
-        <div class="alert alert-warning small">
-            Esta pessoa vem do UAU (código {{ $pessoa->uau_codigo }}). Enquanto a gravação no UAU não estiver ligada,
-            a sincronização diária pode desfazer as alterações feitas aqui.
-        </div>
-    @endif
+    @include('cadastros._aviso-pessoa-uau')
 
     <div class="row">
         <div class="col-sm-8 form-group">

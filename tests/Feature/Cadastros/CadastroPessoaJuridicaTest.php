@@ -125,4 +125,22 @@ class CadastroPessoaJuridicaTest extends TestCase
             ->assertSee('Responsável Teste')
             ->assertSee('vem do UAU');
     }
+
+    public function test_aviso_de_uau_diz_quando_a_alteracao_chega_ao_uau(): void
+    {
+        $pj = PessoaJuridica::factory()->create(['uau_codigo' => 321]);
+        $usuario = $this->usuarioCom('pessoa-edit');
+
+        config(['uau.fake' => false, 'uau.gravar_pessoas' => false]);
+        $this->actingAs($usuario)->get(route('pessoa-juridica.form', $pj->id))
+            ->assertOk()
+            ->assertSee('ficam só neste sistema')
+            ->assertSee('não desfaz')
+            ->assertDontSee('pode desfazer');
+
+        config(['uau.gravar_pessoas' => true]);
+        $this->actingAs($usuario)->get(route('pessoa-juridica.form', $pj->id))
+            ->assertOk()
+            ->assertSee('na próxima sincronização');
+    }
 }
