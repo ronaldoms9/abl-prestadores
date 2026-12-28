@@ -7,6 +7,7 @@ use App\Enums\OrigemSincronizacao;
 use App\Enums\StatusSincronizacao;
 use App\Integrations\Uau\Jobs\ConcluirSincronizacaoJob;
 use App\Integrations\Uau\Jobs\ConciliarPessoasJob;
+use App\Integrations\Uau\Jobs\EnviarPessoasPendentesJob;
 use App\Integrations\Uau\Jobs\ImportarEmpresasJob;
 use App\Integrations\Uau\Jobs\ImportarObrasJob;
 use App\Models\Sincronizacao;
@@ -19,7 +20,8 @@ use Throwable;
 /**
  * Cadeia diária de conciliação com o UAU (D5.9 e 5.4 da fatia 5).
  *
- * Roda na fila 'uau' em série: empresas -> obras -> conciliação de pessoas.
+ * Roda na fila 'uau' em série: envio das pessoas pendentes -> empresas -> obras ->
+ * conciliação de pessoas.
  * Se um elo falhar, os seguintes não rodam. disparar() registra a execução em
  * sincronizacoes (D8.2 da fatia 8); é o que o agendamento e o botão usam.
  *
@@ -41,6 +43,8 @@ final class Conciliacao
     public static function cadeia(?CarbonImmutable $alteradasDesde = null): PendingChain
     {
         return Bus::chain([
+            // E1 fatia 7f: o que foi salvo no sistema vai ao UAU na sincronização.
+            new EnviarPessoasPendentesJob(),
             new ImportarEmpresasJob(),
             new ImportarObrasJob(),
             new ConciliarPessoasJob($alteradasDesde?->toDateString()),

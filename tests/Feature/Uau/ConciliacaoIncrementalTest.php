@@ -109,6 +109,7 @@ class ConciliacaoIncrementalTest extends TestCase
         $this->assertSame(ModoSincronizacao::Alteradas, $sincronizacao->modo);
         $this->assertSame('2026-12-22', $sincronizacao->fresh()->alteradas_desde->toDateString());
         Bus::assertChained([
+            \App\Integrations\Uau\Jobs\EnviarPessoasPendentesJob::class,
             \App\Integrations\Uau\Jobs\ImportarEmpresasJob::class,
             \App\Integrations\Uau\Jobs\ImportarObrasJob::class,
             fn (ConciliarPessoasJob $job) => $job->alteradasDesde === '2026-12-22',
@@ -125,6 +126,7 @@ class ConciliacaoIncrementalTest extends TestCase
         $this->assertSame(ModoSincronizacao::Completa, $sincronizacao->modo);
         $this->assertNull($sincronizacao->alteradas_desde);
         Bus::assertChained([
+            \App\Integrations\Uau\Jobs\EnviarPessoasPendentesJob::class,
             \App\Integrations\Uau\Jobs\ImportarEmpresasJob::class,
             \App\Integrations\Uau\Jobs\ImportarObrasJob::class,
             fn (ConciliarPessoasJob $job) => $job->alteradasDesde === null,

@@ -4,6 +4,7 @@ namespace Tests\Feature\Cadastros;
 
 use App\Enums\EnvioUau;
 use App\Integrations\Uau\Jobs\EnviarPessoaUauJob;
+use App\Integrations\Uau\Jobs\EnviarPessoasPendentesJob;
 use App\Integrations\Uau\OperacaoUau;
 use App\Models\PessoaFisica;
 use App\Models\PessoaJuridica;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Queue;
 use Tests\Concerns\UauSimulado;
 use Tests\TestCase;
 
-/** Envio ao UAU a partir do cadastro e da tela da pessoa (E2 fatia 4). */
+/** Envio ao UAU a partir do cadastro e da tela da pessoa (E2 fatia 4), feito na sincronização (E1 fatia 7f). */
 class EnvioUauTelaTest extends TestCase
 {
     use RefreshDatabase, UauSimulado;
@@ -26,7 +27,7 @@ class EnvioUauTelaTest extends TestCase
         $this->rh = $this->usuarioCom('pessoa-list', 'pessoa-create', 'pessoa-edit');
     }
 
-    public function test_pessoa_nova_entra_na_fila_como_pendente(): void
+    public function test_pessoa_nova_fica_pendente_ate_a_sincronizacao(): void
     {
         Queue::fake();
 
@@ -34,7 +35,38 @@ class EnvioUauTelaTest extends TestCase
 
         $pf = PessoaFisica::sole();
         $this->assertSame(EnvioUau::Pendente, $pf->uau_envio);
+        Queue::assertNotPushed(EnviarPessoaUauJob::class);
+
+        (new EnviarPessoasPendentesJob())->handle();
+
         Queue::assertPushed(EnviarPessoaUauJob::class, fn ($job) => $job->tipo === 'pessoa-fisica' && $job->id === $pf->id);
+    }
+
+    public function test_sincronizacao_envia_so_as_pendentes(): void
+    {
+        Queue::fake();
+        $pendente = PessoaFisica::factory()->create(['uau_envio' => EnvioUau::Pendente]);
+        $pj = PessoaJuridica::factory()->create(['uau_envio' => EnvioUau::Pendente]);
+        PessoaFisica::factory()->create(['uau_envio' => EnvioUau::Erro]);
+        PessoaFisica::factory()->create(['uau_envio' => EnvioUau::Conflito]);
+        PessoaFisica::factory()->create(['uau_envio' => EnvioUau::Sincronizada]);
+
+        (new EnviarPessoasPendentesJob())->handle();
+
+        Queue::assertPushed(EnviarPessoaUauJob::class, 2);
+        Queue::assertPushed(EnviarPessoaUauJob::class, fn ($job) => $job->id === $pendente->id && $job->tipo === 'pessoa-fisica');
+        Queue::assertPushed(EnviarPessoaUauJob::class, fn ($job) => $job->id === $pj->id && $job->tipo === 'pessoa-juridica');
+    }
+
+    public function test_sincronizacao_nao_envia_com_a_gravacao_desligada(): void
+    {
+        config(['uau.fake' => false, 'uau.gravar_pessoas' => false]);
+        Queue::fake();
+        PessoaFisica::factory()->create(['uau_envio' => EnvioUau::Pendente]);
+
+        (new EnviarPessoasPendentesJob())->handle();
+
+        Queue::assertNothingPushed();
     }
 
     public function test_alterar_so_dado_que_nao_vai_ao_uau_nao_envia(): void
@@ -55,7 +87,9 @@ class EnvioUauTelaTest extends TestCase
 
         $this->salvarPf(['nome' => 'Nome Novo'] + $this->dadosDe($pf), $pf->id)->assertOk();
 
-        Queue::assertPushed(EnviarPessoaUauJob::class);
+        // Marcada para a próxima sincronização, sem ir à fila agora (E1 fatia 7f).
+        $this->assertSame(EnvioUau::Pendente, $pf->refresh()->uau_envio);
+        Queue::assertNotPushed(EnviarPessoaUauJob::class);
         $this->assertSame(EnvioUau::Pendente, $pf->refresh()->uau_envio);
     }
 
@@ -96,6 +130,10 @@ class EnvioUauTelaTest extends TestCase
         EnviarPessoaUauJob::dispatch('pessoa-fisica', $pf->id);
 
         $this->resolver($pf, 'sistema')->assertOk();
+        $this->assertSame(EnvioUau::Pendente, $pf->refresh()->uau_envio);
+        $this->assertSame([], $uau->chamadas(OperacaoUau::GravarPessoa));
+
+        (new EnviarPessoasPendentesJob())->handle();
 
         $pf->refresh();
         $this->assertSame(EnvioUau::Sincronizada, $pf->uau_envio);
@@ -116,7 +154,11 @@ class EnvioUauTelaTest extends TestCase
         $this->simularUau();
         $pf = PessoaFisica::factory()->create(['cpf' => '11144477735', 'uau_codigo' => null, 'uau_envio' => EnvioUau::Erro, 'uau_envio_erro' => 'falhou']);
 
-        $this->actingAs($this->rh)->postJson(route('pessoa-uau.enviar', ['pessoa-fisica', $pf->id]))->assertOk();
+        $this->actingAs($this->rh)->postJson(route('pessoa-uau.enviar', ['pessoa-fisica', $pf->id]))
+            ->assertOk()->assertJsonFragment(['message' => 'Pessoa marcada para envio. Ela vai ao UAU na próxima sincronização.']);
+        $this->assertSame(EnvioUau::Pendente, $pf->refresh()->uau_envio);
+
+        (new EnviarPessoasPendentesJob())->handle();
 
         $this->assertSame(EnvioUau::Sincronizada, $pf->refresh()->uau_envio);
         $this->assertNull($pf->uau_envio_erro);

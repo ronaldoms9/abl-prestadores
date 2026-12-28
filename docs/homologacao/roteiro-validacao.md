@@ -191,13 +191,14 @@ ABL PRIME informar o significado de cada código. Depois disso, passa a mostrar 
 `php artisan horizon:terminate`. Escolha uma PF trazida do UAU, que não tenha acesso ao UAU Web,
 e anote no UAU o e-mail, os telefones e os endereços dela.
 
-1. Em Pessoas, abra essa PF e troque o e-mail.
-2. Aguarde a fila e abra a pessoa de novo.
+1. Em Pessoas, abra essa PF e troque o e-mail. Ela fica como "Envio ao UAU pendente".
+2. Em Integrações, clique em "Sincronizar agora" (ou espere a sincronização das 05:00), aguarde
+   que ela termine e abra a pessoa de novo.
 3. No UAU, confira o cadastro da pessoa.
 4. No sistema, volte o e-mail ao que era e confira o UAU de novo.
 
 **Esperado:**
-- a pessoa mostra "Sincronizada com o UAU";
+- até a sincronização, nada muda no UAU; depois dela, a pessoa mostra "Sincronizada com o UAU";
 - no UAU mudou só o e-mail; telefones, endereços de cobrança e comercial, dados da pessoa
   física e situação continuam iguais;
 - no UAU, o usuário da alteração é o login da API;

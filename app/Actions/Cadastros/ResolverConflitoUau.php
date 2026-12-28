@@ -4,7 +4,6 @@ namespace App\Actions\Cadastros;
 
 use App\Actions\Uau\EnviarPessoa;
 use App\Enums\EnvioUau;
-use App\Integrations\Uau\Jobs\EnviarPessoaUauJob;
 use App\Integrations\Uau\Mappers\RetratoPessoa;
 use App\Models\PessoaFisica;
 use App\Models\PessoaJuridica;
@@ -58,8 +57,8 @@ class ResolverConflitoUau
                     'uau_retrato' => $conflito['uau'],
                     'uau_conflito' => null,
                 ])->saveQuietly();
+                // D7f.5: vai ao UAU na próxima sincronização.
                 EnviarPessoa::marcarPendente($pessoa);
-                EnviarPessoaUauJob::dispatch($pessoa->getMorphClass(), $pessoa->id);
             }
 
             Auditoria::registrar('pessoa-uau-conflito-resolvido', $pessoa, [
