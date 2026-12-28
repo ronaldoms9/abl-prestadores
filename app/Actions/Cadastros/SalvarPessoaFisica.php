@@ -5,13 +5,12 @@ namespace App\Actions\Cadastros;
 use App\Models\PessoaFisica;
 use App\Support\Endereco;
 use App\Enums\EnvioUau;
-use App\Integrations\Uau\Jobs\EnviarPessoaUauJob;
 use App\Integrations\Uau\Mappers\RetratoPessoa;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Cria ou altera uma pessoa física com os dados do formulário, no banco local.
- * A gravação no UAU vai pela fila (EnviarPessoaUauJob, E2 fatia 4).
+ * A gravação no UAU fica pendente até a próxima sincronização (E1 fatia 7f).
  */
 class SalvarPessoaFisica
 {
@@ -47,8 +46,8 @@ class SalvarPessoaFisica
     }
 
     /**
-     * Pessoa nova ou com campo que vai ao UAU alterado: fica pendente e entra na
-     * fila depois do commit (E2 fatia 4, D4.3). Dados bancários, responsável e
+     * Pessoa nova ou com campo que vai ao UAU alterado: fica pendente, e a próxima
+     * sincronização a envia (E2 fatia 4, D4.3; E1 fatia 7f, D7f.1). Dados bancários, responsável e
      * regime tributário não vão ao UAU e não disparam envio.
      */
     private function enviarAoUau(PessoaFisica $pessoa, ?array $antes): void
@@ -59,6 +58,5 @@ class SalvarPessoaFisica
         }
 
         $pessoa->forceFill(['uau_envio' => EnvioUau::Pendente, 'uau_envio_erro' => null])->saveQuietly();
-        EnviarPessoaUauJob::dispatch($pessoa->getMorphClass(), $pessoa->id);
     }
 }
