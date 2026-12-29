@@ -220,5 +220,10 @@ class ColaboradorTest extends TestCase
         $this->actingAs($this->usuarioCom('colaborador-create'));
         $this->assertCount(1, $this->getJson(route('pessoa-juridica.buscar', ['q' => 'construtora']))->assertOk()->json());
         $this->assertCount(1, $this->getJson(route('pessoa-juridica.buscar', ['q' => '11.222']))->json());
+
+        // No rateio, só as PJs cadastradas no UAU (E1 fatia 7i).
+        PessoaJuridica::factory()->semCodigoUau()->create(['razao_social' => 'Construtora Local']);
+        $this->assertCount(2, $this->getJson(route('pessoa-juridica.buscar', ['q' => 'construtora']))->json());
+        $this->assertSame(['Construtora Horizonte · 11.222.333/0001-81'], array_column($this->getJson(route('pessoa-juridica.buscar', ['q' => 'construtora', 'no_uau' => 1]))->json(), 'texto'));
     }
 }

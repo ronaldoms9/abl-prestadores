@@ -166,8 +166,9 @@ ABL PRIME informar o significado de cada código. Depois disso, passa a mostrar 
    ela presta serviço (o formulário sugere as PJs da carga da planilha), o cargo
    "Encarregado de teste", a empresa contratante e o centro de custo inicial.
 7. No detalhe do colaborador, em Centros de custo, clique em "Alterar rateio": ponha 50% na
-   obra inicial e 30% numa obra de **outra** empresa, escreva de onde vêm os 20% restantes e
-   salve a partir de hoje.
+   obra inicial e 30% numa obra de **outra** empresa. Tente salvar sem a empresa da parte fora
+   do UAU; depois busque-a por nome ou CNPJ, escolha-a e salve a partir de hoje. Se ela não
+   aparecer, traga-a antes do UAU pela tela Pessoas.
 8. No detalhe do colaborador, em Equipes, inclua-o na "Equipe de teste" a partir de hoje.
 9. Entre com o Gestor da equipe e abra Colaboradores.
 
@@ -180,7 +181,8 @@ ABL PRIME informar o significado de cada código. Depois disso, passa a mostrar 
 - o colaborador nasce em "pré-admissão" (a admissão completa, com contrato, chega na Entrega 3);
 - o cargo cadastrado aparece no formulário do colaborador, e um cargo desativado não aparece;
 - o centro de custo inicial lista as obras de todas as empresas, como "empresa · obra";
-- o rateio mostra as duas obras e uma linha "Fora do UAU" com 20% e a descrição;
+- o rateio mostra as duas obras e uma linha "Fora do UAU" com 20% e a empresa escolhida;
+- sem a empresa da parte fora do UAU, o rateio não é salvo; com 100% nas obras, o campo some;
 - uma soma acima de 100% ou uma obra repetida é recusada com aviso;
 - a lista de colaboradores mostra a obra principal (a de maior percentual) com "(+1)";
 - a mesma pessoa física não abre um segundo colaborador enquanto o primeiro está aberto;

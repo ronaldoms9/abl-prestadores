@@ -10,6 +10,7 @@ use App\Models\Concerns\EnviaAoUau;
 use App\Integrations\Uau\Data\TipoPessoaUau;
 use App\Models\Concerns\RegistraAutoria;
 use App\Support\Documento;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -54,6 +55,12 @@ class PessoaJuridica extends Model
             'sincronizado_em' => 'datetime',
             'uau_alterado_em' => 'datetime',
         ];
+    }
+
+    /** PJs que podem ser a empresa da parte "Fora do UAU" do rateio: ativas e cadastradas no UAU (D7i.2). */
+    public function scopeParaRateioForaDoUau(Builder $query): Builder
+    {
+        return $query->where('ativo', true)->whereNotNull('uau_codigo');
     }
 
     public function vinculosSugeridos(): HasMany
