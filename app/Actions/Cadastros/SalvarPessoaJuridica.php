@@ -2,12 +2,12 @@
 
 namespace App\Actions\Cadastros;
 
+use App\Enums\EnvioUau;
+use App\Integrations\Uau\Mappers\RetratoPessoa;
 use App\Models\PessoaFisica;
 use App\Models\PessoaJuridica;
 use App\Support\Auditoria;
 use App\Support\Endereco;
-use App\Enums\EnvioUau;
-use App\Integrations\Uau\Mappers\RetratoPessoa;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -19,6 +19,7 @@ class SalvarPessoaJuridica
     public function __construct(
         private readonly SincronizarDadosBancarios $bancos,
         private readonly DefinirResponsavel $responsavel,
+        private readonly ?SincronizarChavesPix $pix = null,
     ) {
     }
 
@@ -44,10 +45,11 @@ class SalvarPessoaJuridica
                 'ativo' => $dados['ativo'] ?? $pessoa->ativo ?? true,
             ])->save();
 
-            $this->enviarAoUau($pessoa, $antes);
-
             $this->definirResponsavel($pessoa, PessoaFisica::findOrFail($dados['responsavel_id']));
-            $this->bancos->executar($pessoa, $dados['bancos'] ?? [], $dados['principal'] ?? null);
+            $alterouBancos = $this->bancos->executar($pessoa, $dados['bancos'] ?? [], $dados['principal'] ?? null);
+            $alterouPix = ($this->pix ?? new SincronizarChavesPix)->executar($pessoa, $dados['chaves_pix'] ?? [], $dados['pix_principal'] ?? null);
+
+            $this->enviarAoUau($pessoa, $antes, $alterouBancos || $alterouPix);
 
             return $pessoa;
         });
@@ -70,14 +72,14 @@ class SalvarPessoaJuridica
     }
 
     /**
-     * Pessoa nova ou com campo que vai ao UAU alterado: fica pendente, e a próxima
-     * sincronização a envia (E2 fatia 4, D4.3; E1 fatia 7f, D7f.1). Dados bancários, responsável e
-     * regime tributário não vão ao UAU e não disparam envio.
+     * Pessoa nova ou com campo que vai ao UAU alterado (incluindo contas bancárias
+     * e chaves PIX, E2 fatia 4b): fica pendente para a próxima sincronização.
+     * Responsável e regime tributário não vão ao UAU e não disparam envio.
      */
-    private function enviarAoUau(PessoaJuridica $pessoa, ?array $antes): void
+    private function enviarAoUau(PessoaJuridica $pessoa, ?array $antes, bool $alterouFinanceiro): void
     {
         // Comparação exata: corrigir só maiúsculas do nome também vai ao UAU.
-        if ($antes !== null && $antes == RetratoPessoa::deModel($pessoa) && ! $pessoa->wasChanged('cnpj')) {
+        if (! $alterouFinanceiro && $antes !== null && $antes == RetratoPessoa::deModel($pessoa) && ! $pessoa->wasChanged('cnpj')) {
             return;
         }
 

@@ -2,10 +2,10 @@
 
 namespace App\Actions\Cadastros;
 
-use App\Models\PessoaFisica;
-use App\Support\Endereco;
 use App\Enums\EnvioUau;
 use App\Integrations\Uau\Mappers\RetratoPessoa;
+use App\Models\PessoaFisica;
+use App\Support\Endereco;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -14,8 +14,10 @@ use Illuminate\Support\Facades\DB;
  */
 class SalvarPessoaFisica
 {
-    public function __construct(private readonly SincronizarDadosBancarios $bancos)
-    {
+    public function __construct(
+        private readonly SincronizarDadosBancarios $bancos,
+        private readonly ?SincronizarChavesPix $pix = null,
+    ) {
     }
 
     /**
@@ -37,23 +39,23 @@ class SalvarPessoaFisica
                 'ativo' => $dados['ativo'] ?? $pessoa->ativo ?? true,
             ])->save();
 
-            $this->enviarAoUau($pessoa, $antes);
+            $alterouBancos = $this->bancos->executar($pessoa, $dados['bancos'] ?? [], $dados['principal'] ?? null);
+            $alterouPix = ($this->pix ?? new SincronizarChavesPix)->executar($pessoa, $dados['chaves_pix'] ?? [], $dados['pix_principal'] ?? null);
 
-            $this->bancos->executar($pessoa, $dados['bancos'] ?? [], $dados['principal'] ?? null);
+            $this->enviarAoUau($pessoa, $antes, $alterouBancos || $alterouPix);
 
             return $pessoa;
         });
     }
 
     /**
-     * Pessoa nova ou com campo que vai ao UAU alterado: fica pendente, e a próxima
-     * sincronização a envia (E2 fatia 4, D4.3; E1 fatia 7f, D7f.1). Dados bancários, responsável e
-     * regime tributário não vão ao UAU e não disparam envio.
+     * Pessoa nova ou com campo que vai ao UAU alterado (incluindo contas bancárias
+     * e chaves PIX, E2 fatia 4b): fica pendente para a próxima sincronização.
      */
-    private function enviarAoUau(PessoaFisica $pessoa, ?array $antes): void
+    private function enviarAoUau(PessoaFisica $pessoa, ?array $antes, bool $alterouFinanceiro): void
     {
         // Comparação exata: corrigir só maiúsculas do nome também vai ao UAU.
-        if ($antes !== null && $antes == RetratoPessoa::deModel($pessoa) && ! $pessoa->wasChanged('cpf')) {
+        if (! $alterouFinanceiro && $antes !== null && $antes == RetratoPessoa::deModel($pessoa) && ! $pessoa->wasChanged('cpf')) {
             return;
         }
 

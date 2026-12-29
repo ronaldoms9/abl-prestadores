@@ -3,7 +3,11 @@
 namespace App\Integrations\Uau;
 
 use App\Enums\StatusIntegracao;
+use App\Enums\TipoChavePix;
+use App\Enums\TipoContaBancaria;
 use App\Integrations\Uau\Data\CadastroUau;
+use App\Integrations\Uau\Data\ChavePixUau;
+use App\Integrations\Uau\Data\ContaBancariaUau;
 use App\Integrations\Uau\Data\EmpresaUau;
 use App\Integrations\Uau\Data\ObraUau;
 use App\Integrations\Uau\Data\PessoaUau;
@@ -271,7 +275,8 @@ class FakeUauClient implements UauGateway
             $codigo = (int) Cache::increment('uau-fake:proximo-codigo');
         }
 
-        Cache::forever(self::chaveGravada($documento), self::comoConsulta($corpo, $codigo, $documento));
+        $dadosBancarios = is_array($existente['dadosBancarios'] ?? null) ? $existente['dadosBancarios'] : [];
+        Cache::forever(self::chaveGravada($documento), self::comoConsulta($corpo, $codigo, $documento, $dadosBancarios));
         Cache::forever(self::chaveCorpo($codigo), $corpo);
         self::lembrarDocumento($documento);
 
@@ -279,7 +284,7 @@ class FakeUauClient implements UauGateway
     }
 
     /** O corpo de GravarPessoa no formato que a consulta devolve. */
-    private static function comoConsulta(array $corpo, int $codigo, string $documento): array
+    private static function comoConsulta(array $corpo, int $codigo, string $documento, array $dadosBancarios = []): array
     {
         $pes = $corpo['info_pes'];
         $end = $corpo['info_pesendereco_principal'] ?? null;
@@ -296,6 +301,7 @@ class FakeUauClient implements UauGateway
             'inscricaoMunicipal' => $pes['inscrmunic_pes'] ?? null,
             'inscricaoEstadual' => $pes['inscrest_pes'] ?? null,
             'dataDeAlteracao' => CarbonImmutable::now()->format('Y-m-d\\TH:i:s'),
+            'dadosBancarios' => $dadosBancarios,
             'enderecos' => $end === null ? [] : [[
                 'tipoEndereco' => 0,
                 'endereco' => $end['Endereco_pend'] ?? null,
@@ -341,6 +347,211 @@ class FakeUauClient implements UauGateway
     public function versao(): string
     {
         return $this->executar(OperacaoUau::Versao, 'ConfigGerais/RetornarVersaoWS', null, fn () => $this->ler('versao.json'), fn ($json) => (string) $json);
+    }
+
+    /** Define as chaves PIX devolvidas pelo simulado para o documento (para testes). */
+    public function definirChavesPix(string $documento, array $chaves): static
+    {
+        $digitos = (string) Documento::digitos($documento);
+        Cache::forever(self::chavePix($digitos), array_values($chaves));
+
+        return $this;
+    }
+
+    public function chavesPixPorDocumento(string $documento): array
+    {
+        $digitos = Documento::digitos($documento)
+            ?? throw new InvalidArgumentException('Informe o CPF ou o CNPJ da pessoa.');
+
+        return $this->executar(
+            OperacaoUau::ConsultarChavesPix,
+            "ChavePix/Pessoas/Consultar/{$digitos}",
+            null,
+            fn () => Cache::get(self::chavePix($digitos)) ?? $this->ler("pix/{$digitos}.json", obrigatorio: false) ?? [],
+            fn ($json) => array_values(array_filter(array_map(ChavePixUau::fromArray(...), RespostaUau::linhas($json)))),
+        );
+    }
+
+    public function gravarContaBancaria(int $codigoPessoa, int $banco, string $agencia, string $conta, TipoContaBancaria $tipo, bool $padrao): void
+    {
+        $corpo = [
+            'codigoPessoa' => $codigoPessoa,
+            'banco' => $banco,
+            'agencia' => $agencia,
+            'conta' => $conta,
+            'tipo' => $tipo->codigoUau(),
+            'padrao' => $padrao,
+        ];
+
+        $this->executar(OperacaoUau::GravarContaBancaria, 'Pessoas/GravarContaBancaria', $corpo, function () use ($codigoPessoa, $banco, $agencia, $conta, $tipo, $padrao, $corpo) {
+            $pessoa = $this->consultaPorCodigo($codigoPessoa);
+
+            if ($pessoa !== null) {
+                $chave = ContaBancariaUau::montarChave($banco, $agencia, $conta);
+                $lista = array_values(array_filter($pessoa['dadosBancarios'] ?? [], function (array $item) use ($chave) {
+                    $c = ContaBancariaUau::fromArray($item);
+
+                    return $c === null || $c->chaveNatural() !== $chave;
+                }));
+                if ($padrao) {
+                    $lista = array_map(fn (array $item) => [...$item, 'padrao' => false], $lista);
+                }
+                $lista[] = ['banco' => $banco, 'agencia' => $agencia, 'conta' => $conta, 'tipo' => $tipo->codigoUau(), 'padrao' => $padrao];
+                $pessoa['dadosBancarios'] = $lista;
+                $this->definirPessoa($pessoa);
+            }
+
+            return $corpo;
+        }, fn () => null);
+    }
+
+    public function alterarContaPadrao(int $codigoPessoa, int $banco, string $agencia, string $conta): void
+    {
+        $corpo = [
+            'CodigoPessoa' => $codigoPessoa,
+            'CodigoBanco' => $banco,
+            'Agencia' => $agencia,
+            'Conta' => $conta,
+        ];
+
+        $this->executar(OperacaoUau::AlterarContaPadrao, 'Pessoas/AlterarContaPadrao', $corpo, function () use ($codigoPessoa, $banco, $agencia, $conta) {
+            $pessoa = $this->consultaPorCodigo($codigoPessoa);
+
+            if ($pessoa !== null) {
+                $chave = ContaBancariaUau::montarChave($banco, $agencia, $conta);
+                $pessoa['dadosBancarios'] = array_map(function (array $item) use ($chave) {
+                    $c = ContaBancariaUau::fromArray($item);
+
+                    return [...$item, 'padrao' => $c !== null && $c->chaveNatural() === $chave];
+                }, $pessoa['dadosBancarios'] ?? []);
+                $this->definirPessoa($pessoa);
+            }
+
+            return null;
+        }, fn () => null);
+    }
+
+    public function excluirContaBancaria(int $codigoPessoa, int $banco, string $agencia, string $conta): void
+    {
+        $corpo = [
+            'codigoPessoa' => $codigoPessoa,
+            'banco' => $banco,
+            'agencia' => $agencia,
+            'conta' => $conta,
+        ];
+
+        $this->executar(OperacaoUau::ExcluirContaBancaria, 'Pessoas/ExcluirBancoEContaPorChave', $corpo, function () use ($codigoPessoa, $banco, $agencia, $conta) {
+            $pessoa = $this->consultaPorCodigo($codigoPessoa);
+
+            if ($pessoa !== null) {
+                $chave = ContaBancariaUau::montarChave($banco, $agencia, $conta);
+                $pessoa['dadosBancarios'] = array_values(array_filter($pessoa['dadosBancarios'] ?? [], function (array $item) use ($chave) {
+                    $c = ContaBancariaUau::fromArray($item);
+
+                    return $c === null || $c->chaveNatural() !== $chave;
+                }));
+                $this->definirPessoa($pessoa);
+            }
+
+            return null;
+        }, fn () => null);
+    }
+
+    public function cadastrarChavePix(string $documento, string $chave, TipoChavePix $tipo, bool $padrao, bool $ativo = true): void
+    {
+        $digitos = Documento::digitos($documento)
+            ?? throw new InvalidArgumentException('Informe o CPF ou o CNPJ da pessoa.');
+
+        $corpo = [
+            'cpfCnpj' => $digitos,
+            'chavePix' => $chave,
+            'tipoChavePix' => $tipo->codigoUau(),
+            'chavePixPadrao' => $padrao ? 0 : 1,
+            'ativoInativo' => $ativo ? 0 : 1,
+        ];
+
+        $this->executar(OperacaoUau::CadastrarChavePix, 'ChavePix/Pessoas/Cadastrar', $corpo, function () use ($digitos, $chave, $tipo, $padrao, $ativo) {
+            $lista = Cache::get(self::chavePix($digitos)) ?? $this->ler("pix/{$digitos}.json", obrigatorio: false) ?? [];
+            $chaveId = ChavePixUau::montarChave($tipo, $chave);
+            $lista = array_values(array_filter($lista, function (array $item) use ($chaveId) {
+                $p = ChavePixUau::fromArray($item);
+
+                return $p === null || $p->chaveNatural() !== $chaveId;
+            }));
+            if ($padrao) {
+                $lista = array_map(fn (array $item) => [...$item, 'chavePixPadrao' => 1], $lista);
+            }
+            $lista[] = [
+                'chavePix' => $chave,
+                'tipoChavePix' => $tipo->codigoUau(),
+                'chavePixPadrao' => $padrao ? 0 : 1,
+                'ativoInativo' => $ativo ? 0 : 1,
+            ];
+            Cache::forever(self::chavePix($digitos), $lista);
+
+            return 'OK';
+        }, fn () => null);
+    }
+
+    public function atualizarChavePix(string $documento, string $chave, TipoChavePix $tipo, bool $padrao, bool $ativo = true): void
+    {
+        $digitos = Documento::digitos($documento)
+            ?? throw new InvalidArgumentException('Informe o CPF ou o CNPJ da pessoa.');
+
+        $corpo = [
+            'cpfCnpj' => $digitos,
+            'chavePix' => $chave,
+            'tipoChavePix' => $tipo->codigoUau(),
+            'chavePixPadrao' => $padrao ? 0 : 1,
+            'ativoInativo' => $ativo ? 0 : 1,
+        ];
+
+        $this->executar(OperacaoUau::AtualizarChavePix, 'ChavePix/Pessoas/Atualizar', $corpo, function () use ($digitos, $chave, $tipo, $padrao, $ativo) {
+            $lista = Cache::get(self::chavePix($digitos)) ?? $this->ler("pix/{$digitos}.json", obrigatorio: false) ?? [];
+            $chaveId = ChavePixUau::montarChave($tipo, $chave);
+            $lista = array_map(function (array $item) use ($chaveId, $padrao, $ativo) {
+                $p = ChavePixUau::fromArray($item);
+
+                if ($p !== null && $p->chaveNatural() === $chaveId) {
+                    return [...$item, 'chavePixPadrao' => $padrao ? 0 : 1, 'ativoInativo' => $ativo ? 0 : 1];
+                }
+
+                return $padrao ? [...$item, 'chavePixPadrao' => 1] : $item;
+            }, $lista);
+            Cache::forever(self::chavePix($digitos), $lista);
+
+            return 'OK';
+        }, fn () => null);
+    }
+
+    public function excluirChavePix(string $documento, string $chave, TipoChavePix $tipo): void
+    {
+        $digitos = Documento::digitos($documento)
+            ?? throw new InvalidArgumentException('Informe o CPF ou o CNPJ da pessoa.');
+
+        $corpo = [
+            'cpfCnpj' => $digitos,
+            'chavePix' => $chave,
+            'tipoChavePix' => $tipo->codigoUau(),
+        ];
+
+        $this->executar(OperacaoUau::ExcluirChavePix, 'ChavePix/Pessoas/Deletar', $corpo, function () use ($digitos, $chave, $tipo) {
+            $lista = Cache::get(self::chavePix($digitos)) ?? $this->ler("pix/{$digitos}.json", obrigatorio: false) ?? [];
+            $chaveId = ChavePixUau::montarChave($tipo, $chave);
+            $lista = array_values(array_filter($lista, function (array $item) use ($chaveId) {
+                $p = ChavePixUau::fromArray($item);
+
+                return $p === null || $p->chaveNatural() !== $chaveId;
+            }));
+            Cache::forever(self::chavePix($digitos), $lista);
+
+            return 'OK';
+        }, fn () => null);
+    }
+
+    private static function chavePix(string $documento): string
+    {
+        return "uau-fake:pix:{$documento}";
     }
 
     /**

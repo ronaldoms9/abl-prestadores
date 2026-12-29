@@ -3,7 +3,10 @@
 namespace App\Integrations\Uau;
 
 use App\Enums\StatusIntegracao;
+use App\Enums\TipoChavePix;
+use App\Enums\TipoContaBancaria;
 use App\Integrations\Uau\Data\CadastroUau;
+use App\Integrations\Uau\Data\ChavePixUau;
 use App\Integrations\Uau\Data\EmpresaUau;
 use App\Integrations\Uau\Data\ObraUau;
 use App\Integrations\Uau\Data\PessoaUau;
@@ -175,6 +178,124 @@ class UauClient implements UauGateway
         });
     }
 
+    public function chavesPixPorDocumento(string $documento): array
+    {
+        $digitos = Documento::digitos($documento)
+            ?? throw new InvalidArgumentException('Informe o CPF ou o CNPJ da pessoa.');
+
+        return $this->chamar(
+            OperacaoUau::ConsultarChavesPix,
+            "ChavePix/Pessoas/Consultar/{$digitos}",
+            null,
+            fn ($json) => array_values(array_filter(array_map(ChavePixUau::fromArray(...), RespostaUau::linhas($json)))),
+            naoEncontrada: fn (Response $resposta, $json) => $resposta->status() === 404
+                || ($resposta->status() === 400 && preg_match($this->config['padrao_nao_encontrada'], RespostaUau::mensagem($json) ?? '') === 1),
+            metodo: 'GET',
+        ) ?? [];
+    }
+
+    public function gravarContaBancaria(int $codigoPessoa, int $banco, string $agencia, string $conta, TipoContaBancaria $tipo, bool $padrao): void
+    {
+        $this->chamar(
+            OperacaoUau::GravarContaBancaria,
+            'Pessoas/GravarContaBancaria',
+            [
+                'codigoPessoa' => $codigoPessoa,
+                'banco' => $banco,
+                'agencia' => $agencia,
+                'conta' => $conta,
+                'tipo' => $tipo->codigoUau(),
+                'padrao' => $padrao,
+            ],
+            fn () => null,
+        );
+    }
+
+    public function alterarContaPadrao(int $codigoPessoa, int $banco, string $agencia, string $conta): void
+    {
+        $this->chamar(
+            OperacaoUau::AlterarContaPadrao,
+            'Pessoas/AlterarContaPadrao',
+            [
+                'CodigoPessoa' => $codigoPessoa,
+                'CodigoBanco' => $banco,
+                'Agencia' => $agencia,
+                'Conta' => $conta,
+            ],
+            fn () => null,
+        );
+    }
+
+    public function excluirContaBancaria(int $codigoPessoa, int $banco, string $agencia, string $conta): void
+    {
+        $this->chamar(
+            OperacaoUau::ExcluirContaBancaria,
+            'Pessoas/ExcluirBancoEContaPorChave',
+            [
+                'codigoPessoa' => $codigoPessoa,
+                'banco' => $banco,
+                'agencia' => $agencia,
+                'conta' => $conta,
+            ],
+            fn () => null,
+        );
+    }
+
+    public function cadastrarChavePix(string $documento, string $chave, TipoChavePix $tipo, bool $padrao, bool $ativo = true): void
+    {
+        $digitos = Documento::digitos($documento)
+            ?? throw new InvalidArgumentException('Informe o CPF ou o CNPJ da pessoa.');
+
+        $this->chamar(
+            OperacaoUau::CadastrarChavePix,
+            'ChavePix/Pessoas/Cadastrar',
+            [
+                'cpfCnpj' => $digitos,
+                'chavePix' => $chave,
+                'tipoChavePix' => $tipo->codigoUau(),
+                'chavePixPadrao' => $padrao ? 0 : 1,
+                'ativoInativo' => $ativo ? 0 : 1,
+            ],
+            fn () => null,
+        );
+    }
+
+    public function atualizarChavePix(string $documento, string $chave, TipoChavePix $tipo, bool $padrao, bool $ativo = true): void
+    {
+        $digitos = Documento::digitos($documento)
+            ?? throw new InvalidArgumentException('Informe o CPF ou o CNPJ da pessoa.');
+
+        $this->chamar(
+            OperacaoUau::AtualizarChavePix,
+            'ChavePix/Pessoas/Atualizar',
+            [
+                'cpfCnpj' => $digitos,
+                'chavePix' => $chave,
+                'tipoChavePix' => $tipo->codigoUau(),
+                'chavePixPadrao' => $padrao ? 0 : 1,
+                'ativoInativo' => $ativo ? 0 : 1,
+            ],
+            fn () => null,
+        );
+    }
+
+    public function excluirChavePix(string $documento, string $chave, TipoChavePix $tipo): void
+    {
+        $digitos = Documento::digitos($documento)
+            ?? throw new InvalidArgumentException('Informe o CPF ou o CNPJ da pessoa.');
+
+        $this->chamar(
+            OperacaoUau::ExcluirChavePix,
+            'ChavePix/Pessoas/Deletar',
+            [
+                'cpfCnpj' => $digitos,
+                'chavePix' => $chave,
+                'tipoChavePix' => $tipo->codigoUau(),
+            ],
+            fn () => null,
+        );
+    }
+
     /**
      * Uma chamada autenticada: envia, renova o token num 401 e interpreta a resposta.
      *
@@ -182,14 +303,14 @@ class UauClient implements UauGateway
      * @param  (Closure(Response, mixed): bool)|null  $naoEncontrada  Falha HTTP que é, na verdade, "não encontrado" (devolve null).
      * @param  (Closure(mixed $json): array)|null  $resumo  O que o log guarda de uma resposta 2xx, no lugar do corpo.
      */
-    private function chamar(OperacaoUau $operacao, string $rota, ?array $corpo, Closure $interpretar, ?Closure $naoEncontrada = null, ?Closure $resumo = null): mixed
+    private function chamar(OperacaoUau $operacao, string $rota, ?array $corpo, Closure $interpretar, ?Closure $naoEncontrada = null, ?Closure $resumo = null, string $metodo = 'POST'): mixed
     {
-        $tentativa = $this->enviar($operacao, $rota, $corpo, $this->token());
+        $tentativa = $this->enviar($operacao, $rota, $corpo, $this->token(), $metodo);
 
         if ($tentativa->resposta->status() === 401) {
             $this->registrar($tentativa, StatusIntegracao::Erro, 'Token recusado (401); autenticando de novo.');
             Cache::forget($this->chaveDoToken());
-            $tentativa = $this->enviar($operacao, $rota, $corpo, $this->token());
+            $tentativa = $this->enviar($operacao, $rota, $corpo, $this->token(), $metodo);
         }
 
         return $this->concluir($tentativa, $interpretar, $naoEncontrada, $resumo);
@@ -232,7 +353,7 @@ class UauClient implements UauGateway
         return $resultado;
     }
 
-    private function enviar(OperacaoUau $operacao, string $rota, ?array $corpo, ?string $token): Tentativa
+    private function enviar(OperacaoUau $operacao, string $rota, ?array $corpo, ?string $token, string $metodo = 'POST'): Tentativa
     {
         $correlacao = (string) Str::uuid();
         $inicio = CarbonImmutable::now();
@@ -249,9 +370,12 @@ class UauClient implements UauGateway
             ], fn ($valor) => $valor !== null));
 
         try {
-            $resposta = $corpo === null
-                ? $requisicao->withBody('', 'application/json')->post($rota)
-                : $requisicao->post($rota, $corpo);
+            $resposta = match (strtoupper($metodo)) {
+                'GET' => $requisicao->get($rota),
+                default => $corpo === null
+                    ? $requisicao->withBody('', 'application/json')->post($rota)
+                    : $requisicao->post($rota, $corpo),
+            };
         } catch (ConnectionException $e) {
             $tentativa = new Tentativa($operacao, $rota, $corpo, null, $inicio, $this->milissegundos($relogio), $correlacao);
             $log = $this->registrar($tentativa, StatusIntegracao::Erro, 'Sem conexão com o UAU: '.$e->getMessage());

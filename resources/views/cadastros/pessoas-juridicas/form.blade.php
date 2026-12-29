@@ -75,6 +75,7 @@
 
     @include('cadastros._form-endereco')
     @include('cadastros._form-bancos')
+    @include('cadastros._form-chaves-pix')
 
     @if ($pessoa->exists)
         <div class="form-check form-switch mt-2">

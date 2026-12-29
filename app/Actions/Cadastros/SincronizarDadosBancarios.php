@@ -9,34 +9,33 @@ use App\Support\Auditoria;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Deixa as contas da pessoa iguais à lista enviada pelo formulário: atualiza
- * as que têm id, cria as novas e exclui as que saíram. Há exatamente uma
- * principal quando existe alguma conta (a primeira, se o formulário não disser).
+ * Deixa as contas bancárias da pessoa iguais à lista enviada: atualiza as que
+ * têm id, cria as novas e exclui as que saíram. Há exatamente uma principal
+ * quando existe alguma conta (a primeira, se não for indicada outra).
  */
 class SincronizarDadosBancarios
 {
     /**
      * @param  array<int, array<string, mixed>>  $contas
      * @param  int|string|null  $principal  Posição da conta principal na lista.
+     * @return bool  True quando alguma conta foi criada, alterada ou removida.
      */
-    public function executar(PessoaFisica|PessoaJuridica $pessoa, array $contas, int|string|null $principal = null): void
+    public function executar(PessoaFisica|PessoaJuridica $pessoa, array $contas, int|string|null $principal = null, bool $auditar = true): bool
     {
         $contas = array_values($contas);
         $principal = ($principal !== null && isset($contas[(int) $principal])) ? (int) $principal : 0;
 
-        DB::transaction(function () use ($pessoa, $contas, $principal) {
+        return DB::transaction(function () use ($pessoa, $contas, $principal, $auditar) {
             $existentes = $pessoa->dadosBancarios()->get()->keyBy('id');
             $mantidas = [];
             $alterou = false;
 
             foreach ($contas as $posicao => $dados) {
                 $atributos = [
-                    'banco' => trim($dados['banco']),
-                    'agencia' => trim($dados['agencia']),
-                    'conta' => trim($dados['conta']),
+                    'banco' => trim((string) $dados['banco']),
+                    'agencia' => trim((string) $dados['agencia']),
+                    'conta' => trim((string) $dados['conta']),
                     'tipo' => $dados['tipo'],
-                    'tipo_chave_pix' => ($dados['chave_pix'] ?? '') !== '' ? ($dados['tipo_chave_pix'] ?? null) : null,
-                    'chave_pix' => ($dados['chave_pix'] ?? '') !== '' ? trim($dados['chave_pix']) : null,
                     'principal' => $posicao === $principal,
                 ];
 
@@ -61,10 +60,12 @@ class SincronizarDadosBancarios
                 $alterou = true;
             }
 
-            if ($alterou) {
-                // Nunca a conta nem a chave: só quantas contas ficaram.
+            if ($alterou && $auditar) {
+                // Nunca a conta nem a agência: só quantas contas ficaram.
                 Auditoria::registrar('pessoa-dados-bancarios-alterados', $pessoa, ['contas' => count($mantidas)]);
             }
+
+            return $alterou;
         });
     }
 }

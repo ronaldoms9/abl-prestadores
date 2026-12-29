@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\TipoChavePix;
 use App\Enums\TipoContaBancaria;
 use App\Models\Concerns\RegistraAutoria;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,8 +20,6 @@ class DadoBancario extends Model
         'agencia',
         'conta',
         'tipo',
-        'tipo_chave_pix',
-        'chave_pix',
         'principal',
     ];
 
@@ -33,7 +30,6 @@ class DadoBancario extends Model
     {
         return [
             'tipo' => TipoContaBancaria::class,
-            'tipo_chave_pix' => TipoChavePix::class,
             'principal' => 'boolean',
         ];
     }

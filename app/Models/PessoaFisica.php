@@ -108,6 +108,11 @@ class PessoaFisica extends Model
         return $this->morphMany(DadoBancario::class, 'pessoa');
     }
 
+    public function chavesPix(): MorphMany
+    {
+        return $this->morphMany(ChavePix::class, 'pessoa');
+    }
+
     public function documentos(): MorphMany
     {
         return $this->morphMany(\App\Models\Documento::class, 'documentavel');

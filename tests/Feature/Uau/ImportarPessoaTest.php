@@ -219,7 +219,7 @@ class ImportarPessoaTest extends TestCase
 
         $this->importar('52998224725', tentativa: 2);
 
-        $log = IntegracaoLog::sole();
+        $log = IntegracaoLog::where('operacao', 'pessoa-por-documento')->sole();
         $this->assertSame('pessoa-fisica', $log->entidade_type);
         $this->assertSame($pessoa->id, (int) $log->entidade_id);
         $this->assertSame('pessoa:52998224725', $log->chave_idempotencia);

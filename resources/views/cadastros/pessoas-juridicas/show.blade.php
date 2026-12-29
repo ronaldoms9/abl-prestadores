@@ -51,6 +51,9 @@
     <h6 class="text-semibold mt-3">Dados bancários</h6>
     @include('cadastros._bancos')
 
+    <h6 class="text-semibold mt-3">Chaves PIX</h6>
+    @include('cadastros._chaves-pix')
+
     <h6 class="text-semibold mt-3">Histórico</h6>
     @include('cadastros._historico')
 @endsection
