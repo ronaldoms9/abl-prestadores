@@ -11,7 +11,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Parte do colaborador num centro de custo, com vigência (E1 fatia 7d). Sem obra,
- * é a parte "Fora do UAU", com descrição opcional. As linhas de uma vigência somam 100.
+ * é a parte "Fora do UAU", com a empresa dona dela (fatia 7i); rateios anteriores à 7i
+ * têm só a `descricao`. As linhas de uma vigência somam 100.
  */
 class ColaboradorObra extends Model
 {
@@ -19,7 +20,7 @@ class ColaboradorObra extends Model
 
     protected $table = 'colaborador_obras';
 
-    protected $fillable = ['colaborador_id', 'obra_id', 'percentual', 'descricao', 'inicio', 'fim'];
+    protected $fillable = ['colaborador_id', 'obra_id', 'pessoa_juridica_id', 'percentual', 'descricao', 'inicio', 'fim'];
 
     /** @return array<string, string|class-string> */
     protected function casts(): array
@@ -38,11 +39,13 @@ class ColaboradorObra extends Model
         return $this->obra_id === null;
     }
 
-    /** "Empresa · Obra", ou "Fora do UAU" com a descrição. */
+    /** "Empresa · Obra", ou "Fora do UAU" com a empresa (ou a descrição dos rateios antigos). */
     public function rotulo(): string
     {
         if ($this->foraDoUau()) {
-            return 'Fora do UAU'.($this->descricao ? ' ('.$this->descricao.')' : '');
+            $origem = $this->pessoaJuridica?->razao_social ?? $this->descricao;
+
+            return 'Fora do UAU'.($origem ? ' ('.$origem.')' : '');
         }
 
         return self::rotuloDaObra($this->obra);
@@ -65,5 +68,11 @@ class ColaboradorObra extends Model
     public function obra(): BelongsTo
     {
         return $this->belongsTo(Obra::class)->withTrashed();
+    }
+
+    /** Empresa da parte "Fora do UAU". */
+    public function pessoaJuridica(): BelongsTo
+    {
+        return $this->belongsTo(PessoaJuridica::class, 'pessoa_juridica_id')->withTrashed();
     }
 }
