@@ -29,9 +29,9 @@
         @include('cadastros._rodape-uau', ['registro' => $empresa])
     </dl>
 
-    <h6 class="text-semibold">Obras ({{ $empresa->obras->count() }})</h6>
+    <h6 class="text-semibold">Obras em uso ({{ $empresa->obras->count() }})</h6>
     @if ($empresa->obras->isEmpty())
-        <p class="text-muted mb-0">Nenhuma obra importada desta empresa.</p>
+        <p class="text-muted mb-0">Nenhuma obra desta empresa está em uso.</p>
     @else
         <div style="max-height: 320px; overflow: auto">
             <table class="table table-sm mb-0">

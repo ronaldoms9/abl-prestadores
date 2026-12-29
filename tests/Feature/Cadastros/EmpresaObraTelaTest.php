@@ -46,7 +46,7 @@ class EmpresaObraTelaTest extends TestCase
         $this->actingAs($this->usuario)
             ->get(route('empresa.show', $empresa->id))
             ->assertOk()
-            ->assertSee('Obras (2)')
+            ->assertSee('Obras em uso (2)')
             ->assertSee('Residencial Aurora')
             ->assertSee('Torre Inativa')
             ->assertDontSee('Obra de outra empresa');
@@ -102,6 +102,30 @@ class EmpresaObraTelaTest extends TestCase
 
         $this->actingAs($this->usuario)->get(route('empresa.index'))->assertOk();
         $this->actingAs($this->usuario)->get(route('obra.index'))->assertOk()->assertSee('7 · Gama');
+    }
+
+    public function test_so_aparece_o_que_esta_em_uso(): void
+    {
+        $empresa = Empresa::factory()->create(['razao_social' => 'Alfa']);
+        $fora = Empresa::factory()->foraDeUso()->create(['razao_social' => 'Empresa sem uso']);
+        Obra::factory()->create(['empresa_id' => $empresa->id, 'descricao' => 'Aurora']);
+        Obra::factory()->foraDeUso()->create(['empresa_id' => $empresa->id, 'descricao' => 'Obra sem uso']);
+
+        $linhas = $this->linhas('empresa.index', ['situacao' => 'todos']);
+        $this->assertSame(['Alfa'], array_column($linhas, 'razao_social'));
+        $this->assertSame(1, $linhas[0]['obras_ativas_count']);
+        $this->assertSame(['Aurora'], $this->descricoes(['situacao' => 'todos']));
+
+        $this->actingAs($this->usuario);
+        $this->get(route('obra.index'))->assertOk()->assertDontSee($fora->razao_social);
+        $this->get(route('empresa.show', $empresa->id))->assertSee('Obras em uso (1)')->assertDontSee('Obra sem uso');
+    }
+
+    public function test_botao_de_escolher_so_para_quem_tem_a_permissao(): void
+    {
+        $this->actingAs($this->usuario)->get(route('empresa.index'))->assertDontSee(route('empresa-escolha.index'));
+        $this->actingAs($this->usuarioCom('empresa-list', 'empresa-obra-escolher'))
+            ->get(route('empresa.index'))->assertSee(route('empresa-escolha.index'));
     }
 
     private function descricoes(array $filtros): array

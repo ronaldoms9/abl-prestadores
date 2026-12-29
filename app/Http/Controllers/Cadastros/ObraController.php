@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Yajra\DataTables\DataTables;
 use Yajra\DataTables\Html\Builder;
 
-/** Consulta de obras do UAU, só leitura (fatia 7). A obra faz o papel de centro de custo. */
+/** Consulta das obras em uso, só leitura (fatias 7 e 7h). A obra faz o papel de centro de custo. */
 class ObraController extends Controller
 {
     use FiltraCadastro;
@@ -35,8 +35,9 @@ class ObraController extends Controller
             'titulo' => 'Obras',
             'placeholder' => 'Descrição ou código da obra',
             'html' => $html,
+            'aviso' => EmpresaController::AVISO,
             'filtrosExtras' => 'cadastros.obras._filtro-empresa',
-            'empresas' => Empresa::orderBy('razao_social')->get(['id', 'uau_codigo', 'razao_social', 'ativo']),
+            'empresas' => Empresa::emUso()->orderBy('razao_social')->get(['id', 'uau_codigo', 'razao_social', 'ativo']),
         ]);
     }
 
@@ -52,7 +53,7 @@ class ObraController extends Controller
         $empresa = $request->validate(['empresa' => ['nullable', 'integer']])['empresa'] ?? null;
 
         $query = $this->filtrarCadastro(
-            Obra::query()
+            Obra::query()->emUso()
                 ->with(['empresa' => fn ($q) => $q->withTrashed()])
                 ->when($empresa, fn ($q, $id) => $q->where('empresa_id', $id)),
             $request,
