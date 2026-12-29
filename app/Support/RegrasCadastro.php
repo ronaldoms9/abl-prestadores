@@ -8,7 +8,7 @@ use App\Rules\Cnpj;
 use App\Rules\Cpf;
 use Illuminate\Validation\Rule;
 
-/** Regras de formulário comuns aos cadastros de PF e PJ: endereço e dados bancários. */
+/** Regras de formulário comuns aos cadastros de PF e PJ: endereço, contas bancárias e chaves PIX. */
 class RegrasCadastro
 {
     public const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
@@ -34,24 +34,35 @@ class RegrasCadastro
         return [
             'bancos' => ['nullable', 'array', 'max:10'],
             'bancos.*.id' => ['nullable', 'integer'],
-            'bancos.*.banco' => ['required', 'string', 'max:80'],
+            'bancos.*.banco' => ['required', 'string', 'max:80', 'regex:/^\s*\d{1,4}\b/'],
             'bancos.*.agencia' => ['required', 'string', 'max:20'],
             'bancos.*.conta' => ['required', 'string', 'max:30'],
             'bancos.*.tipo' => ['required', Rule::enum(TipoContaBancaria::class)],
-            'bancos.*.tipo_chave_pix' => ['nullable', Rule::enum(TipoChavePix::class)],
-            'bancos.*.chave_pix' => ['nullable', 'string', 'max:140', 'required_with:bancos.*.tipo_chave_pix'],
             'principal' => ['nullable', 'integer'],
         ];
     }
 
-    /** Erros da chave PIX conforme o tipo, na forma "bancos.N.chave_pix" => mensagem. */
-    public static function errosChavePix(array $bancos): array
+    /** @return array<string, mixed> */
+    public static function chavesPix(): array
+    {
+        return [
+            'chaves_pix' => ['nullable', 'array', 'max:10'],
+            'chaves_pix.*.id' => ['nullable', 'integer'],
+            'chaves_pix.*.tipo' => ['required', Rule::enum(TipoChavePix::class)],
+            'chaves_pix.*.chave' => ['required', 'string', 'max:140'],
+            'chaves_pix.*.ativo' => ['nullable', 'boolean'],
+            'pix_principal' => ['nullable', 'integer'],
+        ];
+    }
+
+    /** Erros da chave PIX conforme o tipo, na forma "chaves_pix.N.chave" => mensagem. */
+    public static function errosChavePix(array $chavesPix): array
     {
         $erros = [];
 
-        foreach ($bancos as $i => $conta) {
-            $tipo = TipoChavePix::tryFrom($conta['tipo_chave_pix'] ?? '');
-            $chave = trim((string) ($conta['chave_pix'] ?? ''));
+        foreach ($chavesPix as $i => $item) {
+            $tipo = TipoChavePix::tryFrom($item['tipo'] ?? '');
+            $chave = trim((string) ($item['chave'] ?? ''));
 
             if ($tipo === null || $chave === '') {
                 continue;
@@ -66,7 +77,7 @@ class RegrasCadastro
             };
 
             if (! $valida) {
-                $erros["bancos.{$i}.chave_pix"] = 'A chave PIX da conta '.($i + 1).' não é uma chave '.mb_strtolower($tipo->rotulo()).' válida.';
+                $erros["chaves_pix.{$i}.chave"] = 'A chave PIX '.($i + 1).' não é uma chave '.mb_strtolower($tipo->rotulo()).' válida.';
             }
         }
 

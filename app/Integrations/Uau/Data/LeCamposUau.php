@@ -33,6 +33,21 @@ trait LeCamposUau
         return is_numeric($valor) ? (int) $valor : null;
     }
 
+    protected static function booleano(array $linha, string $campo): ?bool
+    {
+        $valor = RespostaUau::valor($linha, $campo);
+
+        if (is_bool($valor)) {
+            return $valor;
+        }
+
+        if (is_int($valor) || is_string($valor)) {
+            return filter_var($valor, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        }
+
+        return null;
+    }
+
     protected static function data(array $linha, string $campo): ?CarbonImmutable
     {
         $texto = self::texto($linha, $campo);
