@@ -45,7 +45,7 @@
         </div>
         <div class="col-sm-4 form-group">
             <label for="empresa_id" class="text-semibold small">Empresa contratante</label>
-            <select id="empresa_id" name="empresa_id" class="form-select">
+            <select id="empresa_id" name="empresa_id" class="form-select select2">
                 <option value="">Sem empresa</option>
                 @foreach ($empresas as $empresa)
                     <option value="{{ $empresa->id }}" @selected($colaborador->empresa_id === $empresa->id)>{{ $empresa->razao_social }}</option>
@@ -58,13 +58,13 @@
                 <input type="text" class="form-control" value="{{ $colaborador->obra?->descricao ?? '—' }}" disabled>
                 <span class="text-muted small">Para mudar, use "Centros de custo" no detalhe do colaborador.</span>
             @else
-                <select id="obra_id" name="obra_id" class="form-select">
+                <select id="obra_id" name="obra_id" class="form-select select2">
                     <option value="">Sem centro de custo</option>
                     @foreach ($obras as $obra)
-                        <option value="{{ $obra->id }}" @selected($colaborador->obra_id === $obra->id)>{{ \App\Models\ColaboradorObra::rotuloDaObra($obra) }}</option>
+                        <option value="{{ $obra->id }}" data-empresa="{{ $obra->empresa_id }}" @selected($colaborador->obra_id === $obra->id)>{{ $obra->descricao }}</option>
                     @endforeach
                 </select>
-                <span class="text-muted small">Obra de qualquer empresa, com 100%. Vários centros de custo: no detalhe do colaborador.</span>
+                <span class="text-muted small">Obras da empresa contratante, com 100%. Vários centros de custo: no detalhe do colaborador.</span>
             @endif
         </div>
     </div>
@@ -116,6 +116,8 @@
             buscador('pf-busca', 'pf-opcoes', 'pessoa_fisica_id', @json(route('pessoa-fisica.buscar')), mostrarSugestoes);
             buscador('pj-busca', 'pj-opcoes', 'pessoa_juridica_id', @json(route('pessoa-juridica.buscar')));
 
+            const obra = document.getElementById('obra_id');
+            if (obra) filtrarObrasPorEmpresa(document.getElementById('empresa_id'), obra);
         })();
     </script>
     @endpush

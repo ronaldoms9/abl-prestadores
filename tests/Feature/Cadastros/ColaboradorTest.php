@@ -59,7 +59,10 @@ class ColaboradorTest extends TestCase
         $this->get(route('colaborador.form'))->assertOk()
             ->assertSee('Obra Aurora')->assertDontSee('Empresa sem uso')->assertDontSee('Obra sem uso');
         $this->postJson(route('colaborador.store'), $this->dados(extra: ['empresa_id' => $empresa->id]))->assertStatus(422);
-        $this->postJson(route('colaborador.store'), $this->dados(extra: ['obra_id' => $obra->id]))->assertStatus(422)
+        $this->postJson(route('colaborador.store'), $this->dados(extra: ['empresa_id' => Empresa::factory()->create()->id, 'obra_id' => $obra->id]))->assertStatus(422)
+            ->assertJsonPath('message', fn ($m) => str_contains($m, 'obra da empresa contratante'));
+        $obra->empresa->update(['em_uso' => true]);
+        $this->postJson(route('colaborador.store'), $this->dados(extra: ['empresa_id' => $obra->empresa_id, 'obra_id' => $obra->id]))->assertStatus(422)
             ->assertJsonPath('message', fn ($m) => str_contains($m, 'não está em uso'));
         $this->assertSame(0, Colaborador::count());
     }
@@ -75,7 +78,7 @@ class ColaboradorTest extends TestCase
         $this->postJson(route('colaborador.store', $c->id), ['pessoa_juridica_id' => $c->pessoa_juridica_id, 'empresa_id' => $empresa->id, 'obra_id' => $obra->id])->assertOk();
 
         $this->assertSame([$empresa->id, $obra->id], [$c->fresh()->empresa_id, $c->fresh()->obra_id]);
-        $this->get(route('colaborador.show', $c->id))->assertOk()->assertSee('<option value="'.$obra->id.'">', false);
+        $this->get(route('colaborador.show', $c->id))->assertOk()->assertSee('<option value="'.$obra->id.'" data-empresa="'.$obra->empresa_id.'">', false);
     }
 
     public function test_exige_pf_e_pj_existentes_e_ativas(): void
@@ -102,21 +105,40 @@ class ColaboradorTest extends TestCase
         $this->assertSame(2, Colaborador::where('pessoa_fisica_id', $pf->id)->count(), 'histórico com mais de uma PJ');
     }
 
-    public function test_centro_de_custo_inicial_aceita_obra_de_outra_empresa_com_100_por_cento(): void
+    public function test_centro_de_custo_inicial_e_obra_da_empresa_contratante_com_100_por_cento(): void
     {
-        $empresa = Empresa::factory()->create();
+        $obra = Obra::factory()->create();
         $outraObra = Obra::factory()->create();
+        $this->actingAs($this->rh());
 
-        $this->actingAs($this->rh())
-            ->postJson(route('colaborador.store'), $this->dados(extra: ['empresa_id' => $empresa->id, 'obra_id' => $outraObra->id]))
-            ->assertOk();
+        $this->postJson(route('colaborador.store'), $this->dados(extra: ['empresa_id' => $obra->empresa_id, 'obra_id' => $outraObra->id]))
+            ->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'obra da empresa contratante'));
+        $this->postJson(route('colaborador.store'), $this->dados(extra: ['obra_id' => $obra->id]))
+            ->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'Escolha a empresa contratante'));
+        $this->assertSame(0, Colaborador::count());
+
+        $this->postJson(route('colaborador.store'), $this->dados(extra: ['empresa_id' => $obra->empresa_id, 'obra_id' => $obra->id]))->assertOk();
 
         $c = Colaborador::firstOrFail();
-        $this->assertSame($empresa->id, $c->empresa_id);
-        $this->assertSame($outraObra->id, $c->obra_id);
+        $this->assertSame([$obra->empresa_id, $obra->id], [$c->empresa_id, $c->obra_id]);
         $linha = $c->centrosDeCusto()->sole();
         $this->assertSame('100.00', $linha->percentual);
         $this->assertSame(now()->toDateString(), $linha->inicio->toDateString());
+    }
+
+    public function test_listas_de_empresa_e_obra_trazem_a_empresa_de_cada_obra_e_o_select2(): void
+    {
+        $obra = Obra::factory()->create();
+        $opcao = '<option value="'.$obra->id.'" data-empresa="'.$obra->empresa_id.'"';
+        $this->actingAs($this->usuarioCom('colaborador-list', 'colaborador-create', 'colaborador-edit', 'obra-list'));
+
+        $this->get(route('colaborador.form'))->assertOk()->assertSee($opcao, false)
+            ->assertSee('name="empresa_id" class="form-select select2"', false)
+            ->assertSee('name="obra_id" class="form-select select2"', false);
+        $this->get(route('colaborador.show', Colaborador::factory()->create()->id))->assertOk()->assertSee($opcao, false)
+            ->assertSee('select2 empresa-da-linha', false)
+            ->assertSee('<option value="'.$obra->empresa_id.'">'.e($obra->empresa->razao_social).'</option>', false);
+        $this->get(route('obra.index'))->assertOk()->assertSee('form-select form-select-sm select2', false);
     }
 
     public function test_vinculo_sugerido_da_planilha_e_marcado_como_utilizado(): void

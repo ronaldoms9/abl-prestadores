@@ -5,6 +5,7 @@ namespace App\Actions\Cadastros;
 use App\Enums\StatusColaborador;
 use App\Events\CargoDoColaboradorAlterado;
 use App\Models\Colaborador;
+use App\Models\Obra;
 use App\Models\PessoaFisica;
 use App\Models\VinculoSugerido;
 use Illuminate\Support\Facades\DB;
@@ -17,8 +18,8 @@ use Illuminate\Validation\ValidationException;
  *
  * Regras: uma PF tem um colaborador aberto (pré-admissão ou ativo) por vez, e a
  * PJ escolhida que estava entre os vínculos sugeridos da carga da planilha marca
- * o sugerido como utilizado. O centro de custo inicial (obra de qualquer empresa,
- * fatia 7d) vira um rateio de 100% desde a admissão ou, sem ela, desde hoje. Quem
+ * o sugerido como utilizado. O centro de custo inicial (obra da empresa contratante,
+ * fatia 7j) vira um rateio de 100% desde a admissão ou, sem ela, desde hoje. Quem
  * já tem rateio muda pelo bloco "Centros de custo" do detalhe, não por aqui.
  */
 class SalvarColaborador
@@ -50,12 +51,19 @@ class SalvarColaborador
             $temRateio = ! $novo && $colaborador->centrosDeCusto()->exists();
             $cargoAnterior = $colaborador->cargo_id;
             $obraInicial = ($dados['obra_id'] ?? '') === '' ? null : (int) $dados['obra_id'];
+            $empresaId = ($dados['empresa_id'] ?? '') === '' ? null : (int) $dados['empresa_id'];
+
+            // Cadastro antigo com obra de outra empresa segue salvando enquanto o par não mudar (D7j.3).
+            $parMudou = $obraInicial !== $colaborador->obra_id || $empresaId !== $colaborador->empresa_id;
+            if (! $temRateio && $obraInicial !== null && $parMudou) {
+                $this->validarObraDaEmpresa($obraInicial, $empresaId);
+            }
 
             $colaborador->fill([
                 'pessoa_fisica_id' => $pessoaFisicaId,
                 'pessoa_juridica_id' => $dados['pessoa_juridica_id'],
                 'cargo_id' => $dados['cargo_id'] ?? null,
-                'empresa_id' => $dados['empresa_id'] ?? null,
+                'empresa_id' => $empresaId,
             ]);
 
             if (! $temRateio && $obraInicial === null) {
@@ -82,5 +90,16 @@ class SalvarColaborador
 
             return $colaborador;
         });
+    }
+
+    private function validarObraDaEmpresa(int $obraId, ?int $empresaId): void
+    {
+        if ($empresaId === null) {
+            throw ValidationException::withMessages(['empresa_id' => 'Escolha a empresa contratante para definir o centro de custo inicial.']);
+        }
+
+        if (! Obra::whereKey($obraId)->where('empresa_id', $empresaId)->exists()) {
+            throw ValidationException::withMessages(['obra_id' => 'O centro de custo inicial precisa ser uma obra da empresa contratante.']);
+        }
     }
 }

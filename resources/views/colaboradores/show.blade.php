@@ -246,11 +246,18 @@
                 empresaTrocar.addEventListener('click', () => { definirEmpresa('', ''); empresaBusca.focus(); });
                 const novaLinha = (dados = {}) => {
                     const linha = modelo.content.firstElementChild.cloneNode(true);
-                    if (dados.obra_id) linha.querySelector('[data-campo="obra_id"]').value = dados.obra_id;
+                    const empresa = linha.querySelector('.empresa-da-linha');
+                    const obra = linha.querySelector('[data-campo="obra_id"]');
+                    if (dados.obra_id) {
+                        obra.value = dados.obra_id;
+                        empresa.value = obra.selectedOptions[0]?.dataset.empresa ?? '';
+                    }
                     if (dados.percentual) linha.querySelector('[data-campo="percentual"]').value = dados.percentual;
                     linha.querySelector('.remover-linha').addEventListener('click', () => { linha.remove(); somar(); });
                     linha.querySelector('[data-campo="percentual"]').addEventListener('input', somar);
                     linhas.append(linha);
+                    filtrarObrasPorEmpresa(empresa, obra);
+                    iniciarSelect2(linha);
                 };
                 document.getElementById('abrir-rateio').addEventListener('click', (ev) => {
                     ev.currentTarget.classList.add('d-none');

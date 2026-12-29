@@ -303,3 +303,9 @@ body.login-page{
 /* Modal largo: para telas com muitos dados (tabelas, históricos). Usa 94% da largura, até 1600 px. */
 .modal-dialog.modal-wide { --bs-modal-width: min(94vw, 1600px); max-width: min(94vw, 1600px); }
 @media (max-width: 575.98px) { .modal-dialog.modal-wide { max-width: none; } }
+
+/* Lista do select2 no modal: fica no .modal-dialog, que não recebe cliques por padrão no Bootstrap. */
+.modal-dialog > .select2-container { pointer-events: auto; }
+
+/* select2 no modal com a mesma altura dos outros campos. */
+.modal-body .select2-container--bootstrap-5 .select2-selection--single { padding: .55rem .8rem; min-height: calc(1.5em + 1.1rem + 2px); }
