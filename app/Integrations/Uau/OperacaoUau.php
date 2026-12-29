@@ -12,8 +12,10 @@ enum OperacaoUau: string
     case EmpresasAtivas = 'empresas-ativas';
     case ObrasAtivas = 'obras-ativas';
     case PessoaPorDocumento = 'pessoa-por-documento';
-    case PessoasAlteradas = 'pessoas-alteradas';
     case GravarPessoa = 'gravar-pessoa';
+    case GerarProcessoPagamento = 'gerar-processo-pagamento';
+    case ConsultarProcessos = 'consultar-processos';
+    case PessoasAlteradas = 'pessoas-alteradas';
     case CadastroPessoa = 'cadastro-pessoa';
     case ConsultarChavesPix = 'consultar-chaves-pix';
     case GravarContaBancaria = 'gravar-conta-bancaria';
@@ -31,8 +33,10 @@ enum OperacaoUau: string
             self::EmpresasAtivas => 'Empresas ativas',
             self::ObrasAtivas => 'Obras ativas',
             self::PessoaPorDocumento => 'Pessoa por CPF/CNPJ',
-            self::PessoasAlteradas => 'Pessoas alteradas',
             self::GravarPessoa => 'Gravar pessoa',
+            self::GerarProcessoPagamento => 'Gerar título a pagar',
+            self::ConsultarProcessos => 'Consultar títulos a pagar',
+            self::PessoasAlteradas => 'Pessoas alteradas',
             self::CadastroPessoa => 'Cadastro da pessoa (antes de gravar)',
             self::ConsultarChavesPix => 'Consultar chaves PIX',
             self::GravarContaBancaria => 'Gravar conta bancária',
@@ -49,6 +53,7 @@ enum OperacaoUau: string
     {
         return in_array($this, [
             self::GravarPessoa,
+            self::GerarProcessoPagamento,
             self::GravarContaBancaria,
             self::AlterarContaPadrao,
             self::ExcluirContaBancaria,
