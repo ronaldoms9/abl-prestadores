@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Model;
  * Gravação comum das importações do UAU (D5.3 da fatia 5): preenche, marca
  * ativo e sincronizado_em, restaura a excluída e diz o que aconteceu.
  *
- * @internal Usado só pelas Actions de App\Actions\Uau.
+ * @internal Usado pelas Actions de App\Actions\Uau e pela escolha de empresas e
+ * obras em uso (DefinirEmpresaEmUso e DefinirObrasEmUso, E1 fatia 7h).
  */
 final class Upsert
 {
