@@ -91,7 +91,7 @@ class ColaboradorController extends Controller
             'equipesLivres' => $equipesLivres,
             'centrosVigentes' => $vigente,
             'vigenciasDeCentros' => $vigencias,
-            'obrasParaRateio' => auth()->user()->can('colaborador-edit') ? self::obrasParaEscolha() : collect(),
+            'obrasParaRateio' => auth()->user()->can('colaborador-edit') ? self::obrasParaEscolha($vigente->pluck('obra_id')->all()) : collect(),
         ]);
     }
 
@@ -106,8 +106,8 @@ class ColaboradorController extends Controller
         return view('colaboradores.form', [
             'colaborador' => $colaborador,
             'cargos' => Cargo::ativos()->orderBy('nome')->get(),
-            'empresas' => Empresa::ativos()->orderBy('razao_social')->get(),
-            'obras' => self::obrasParaEscolha(),
+            'empresas' => Empresa::query()->where(fn ($q) => $q->disponiveis()->orWhere('id', $colaborador->empresa_id))->orderBy('razao_social')->get(),
+            'obras' => self::obrasParaEscolha([$colaborador->obra_id]),
             'temRateio' => $colaborador->exists && $colaborador->centrosDeCusto()->exists(),
         ]);
     }
@@ -121,7 +121,8 @@ class ColaboradorController extends Controller
             'pessoa_fisica_id' => [$colaborador ? 'nullable' : 'required', Rule::exists('pessoas_fisicas', 'id')->whereNull('deleted_at')->where('ativo', true)],
             'pessoa_juridica_id' => ['required', Rule::exists('pessoas_juridicas', 'id')->whereNull('deleted_at')->where('ativo', true)],
             'cargo_id' => ['nullable', Rule::exists('cargos', 'id')->whereNull('deleted_at')->where('ativo', true)],
-            'empresa_id' => ['nullable', Rule::exists('empresas', 'id')->whereNull('deleted_at')],
+            'empresa_id' => ['nullable', Rule::exists('empresas', 'id')->whereNull('deleted_at')
+                ->where(fn ($q) => $q->where(fn ($w) => $w->where('em_uso', true)->orWhere('id', $colaborador?->empresa_id)))],
             'obra_id' => ['nullable', Rule::exists('obras', 'id')->whereNull('deleted_at')],
         ], [
             'pessoa_fisica_id' => 'pessoa física',
@@ -162,10 +163,15 @@ class ColaboradorController extends Controller
         return response()->json(['success' => true, 'message' => 'Centros de custo alterados.', 'data' => []]);
     }
 
-    /** Obras ativas de todas as empresas, como "Empresa · Obra" (D7d.3). */
-    private static function obrasParaEscolha()
+    /**
+     * Obras em uso e ativas de todas as empresas, como "Empresa · Obra" (D7d.3 e D7h.4),
+     * mais as que o colaborador já tem.
+     *
+     * @param  list<int|null>  $atuais
+     */
+    private static function obrasParaEscolha(array $atuais = [])
     {
-        return Obra::ativos()->with('empresa')->get()
+        return Obra::ativos()->where(fn ($q) => $q->emUso()->orWhereIn('id', array_filter($atuais)))->with('empresa')->get()
             ->sortBy(fn (Obra $o) => mb_strtolower(ColaboradorObra::rotuloDaObra($o)))->values();
     }
 

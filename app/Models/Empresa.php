@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\AsEndereco;
 use App\Casts\SomenteDigitos;
 use App\Models\Concerns\Ativavel;
+use App\Models\Concerns\EscolhidoParaUso;
 use App\Models\Concerns\RegistraAutoria;
 use App\Support\Documento;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Empresa extends Model
 {
-    use Ativavel, HasFactory, RegistraAutoria, SoftDeletes;
+    use Ativavel, EscolhidoParaUso, HasFactory, RegistraAutoria, SoftDeletes;
 
     protected $table = 'empresas';
 
@@ -27,6 +28,7 @@ class Empresa extends Model
         'endereco',
         'telefone',
         'ativo',
+        'em_uso',
         'sincronizado_em',
     ];
 
@@ -39,6 +41,7 @@ class Empresa extends Model
             'cnpj' => SomenteDigitos::class,
             'endereco' => AsEndereco::class,
             'ativo' => 'boolean',
+            'em_uso' => 'boolean',
             'sincronizado_em' => 'datetime',
         ];
     }

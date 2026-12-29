@@ -8,10 +8,12 @@ use Illuminate\Http\Request;
 use Yajra\DataTables\DataTables;
 use Yajra\DataTables\Html\Builder;
 
-/** Consulta de empresas do UAU, com as obras, só leitura (fatia 7). */
+/** Consulta das empresas em uso, com as obras em uso, só leitura (fatias 7 e 7h). */
 class EmpresaController extends Controller
 {
     use FiltraCadastro;
+
+    public const AVISO = 'Somente consulta: aparecem as empresas e obras em uso no sistema, atualizadas pelo UAU na sincronização diária. Para incluir outra, o administrador usa "Escolher empresas e obras", na tela Empresas.';
 
     public function index(Request $request, Builder $builder)
     {
@@ -32,20 +34,22 @@ class EmpresaController extends Controller
             'titulo' => 'Empresas',
             'placeholder' => 'Razão social ou CNPJ',
             'html' => $html,
+            'aviso' => self::AVISO,
+            'novo' => auth()->user()->can('empresa-obra-escolher') ? ['rota' => route('empresa-escolha.index'), 'rotulo' => 'Escolher empresas e obras', 'pagina' => true] : null,
         ]);
     }
 
     public function show($id)
     {
         return view('cadastros.empresas.show', [
-            'empresa' => Empresa::with(['obras' => fn ($q) => $q->orderBy('uau_codigo')])->findOrFail($id),
+            'empresa' => Empresa::with(['obras' => fn ($q) => $q->emUso()->orderBy('uau_codigo')])->findOrFail($id),
         ]);
     }
 
     private function dados(Request $request)
     {
         $query = $this->filtrarCadastro(
-            Empresa::query()->withCount(['obras as obras_ativas_count' => fn ($q) => $q->ativos()]),
+            Empresa::query()->emUso()->withCount(['obras as obras_ativas_count' => fn ($q) => $q->disponiveis()]),
             $request,
             'cnpj',
             ['razao_social'],

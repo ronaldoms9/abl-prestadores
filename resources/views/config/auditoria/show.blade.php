@@ -56,12 +56,12 @@
         </p>
     @endif
 
-    @foreach (['incluidas' => 'Permissões incluídas', 'removidas' => 'Permissões removidas'] as $chave => $titulo)
+    @foreach (['incluidas' => 'Permissões incluídas', 'removidas' => 'Permissões removidas', 'obras' => 'Obras'] as $chave => $titulo)
         @if (! empty($registro->properties[$chave]))
             <h6 class="text-semibold">{{ $titulo }}</h6>
             <ul>
-                @foreach ($registro->properties[$chave] as $permissao)
-                    <li>{{ $permissao }}</li>
+                @foreach ($registro->properties[$chave] as $item)
+                    <li>{{ $item }}</li>
                 @endforeach
             </ul>
         @endif

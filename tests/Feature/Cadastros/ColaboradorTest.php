@@ -49,6 +49,35 @@ class ColaboradorTest extends TestCase
         $this->assertTrue(Activity::where('event', 'colaborador-criado')->exists());
     }
 
+    public function test_so_oferece_e_aceita_empresa_e_obra_em_uso(): void
+    {
+        $empresa = Empresa::factory()->foraDeUso()->create(['razao_social' => 'Empresa sem uso']);
+        $obra = Obra::factory()->foraDeUso()->create(['descricao' => 'Obra sem uso']);
+        Obra::factory()->create(['descricao' => 'Obra Aurora']);
+        $this->actingAs($this->rh());
+
+        $this->get(route('colaborador.form'))->assertOk()
+            ->assertSee('Obra Aurora')->assertDontSee('Empresa sem uso')->assertDontSee('Obra sem uso');
+        $this->postJson(route('colaborador.store'), $this->dados(extra: ['empresa_id' => $empresa->id]))->assertStatus(422);
+        $this->postJson(route('colaborador.store'), $this->dados(extra: ['obra_id' => $obra->id]))->assertStatus(422)
+            ->assertJsonPath('message', fn ($m) => str_contains($m, 'não está em uso'));
+        $this->assertSame(0, Colaborador::count());
+    }
+
+    public function test_edicao_mantem_a_empresa_e_a_obra_que_sairam_de_uso(): void
+    {
+        $empresa = Empresa::factory()->foraDeUso()->create(['razao_social' => 'Empresa sem uso', 'ativo' => false]);
+        $obra = Obra::factory()->foraDeUso()->create(['descricao' => 'Obra sem uso']);
+        $c = Colaborador::factory()->create(['empresa_id' => $empresa->id, 'obra_id' => $obra->id]);
+        $this->actingAs($this->rh());
+
+        $this->get(route('colaborador.form', $c->id))->assertOk()->assertSee('Empresa sem uso')->assertSee('Obra sem uso');
+        $this->postJson(route('colaborador.store', $c->id), ['pessoa_juridica_id' => $c->pessoa_juridica_id, 'empresa_id' => $empresa->id, 'obra_id' => $obra->id])->assertOk();
+
+        $this->assertSame([$empresa->id, $obra->id], [$c->fresh()->empresa_id, $c->fresh()->obra_id]);
+        $this->get(route('colaborador.show', $c->id))->assertOk()->assertSee('<option value="'.$obra->id.'">', false);
+    }
+
     public function test_exige_pf_e_pj_existentes_e_ativas(): void
     {
         $rh = $this->rh();

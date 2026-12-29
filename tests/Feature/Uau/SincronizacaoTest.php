@@ -26,6 +26,12 @@ class SincronizacaoTest extends TestCase
 {
     use RefreshDatabase, UauSimulado;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->usarEmpresasEObrasDoUau();
+    }
+
     public function test_cadeia_completa_conclui_a_sincronizacao(): void
     {
         $this->simularUau();
@@ -38,7 +44,7 @@ class SincronizacaoTest extends TestCase
         $this->assertSame(OrigemSincronizacao::Manual, $sincronizacao->origem);
         $this->assertNotNull($sincronizacao->concluida_em);
         $this->assertSame($usuario->id, $sincronizacao->created_by);
-        $this->assertSame(3, Empresa::count());
+        $this->assertSame(3, Empresa::whereNotNull('sincronizado_em')->count());
         $this->assertTrue($sincronizacao->is(Sincronizacao::ultimaConcluida()));
     }
 
@@ -51,7 +57,7 @@ class SincronizacaoTest extends TestCase
         $sincronizacao = Sincronizacao::sole();
         $this->assertSame(StatusSincronizacao::Falhou, $sincronizacao->status);
         $this->assertSame('Resposta fora do padrão.', $sincronizacao->erro);
-        $this->assertSame(0, Obra::count());
+        $this->assertSame(0, Obra::whereNotNull('sincronizado_em')->count());
         $this->assertNull(Sincronizacao::ultimaConcluida());
     }
 

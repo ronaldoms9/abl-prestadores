@@ -12,7 +12,6 @@ use App\Models\Empresa;
 use App\Models\Obra;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Tests\Concerns\UauSimulado;
 use Tests\TestCase;
 
@@ -20,16 +19,21 @@ class ImportarEmpresasObrasTest extends TestCase
 {
     use RefreshDatabase, UauSimulado;
 
-    public function test_primeira_carga(): void
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->usarEmpresasEObrasDoUau();
+    }
+
+    public function test_primeira_sincronizacao_preenche_o_que_esta_em_uso(): void
     {
         $this->simularUau();
-        Log::spy();
 
         $empresas = $this->importarEmpresas();
         $obras = $this->importarObras();
 
-        $this->assertSame('3 criadas, 0 atualizadas, 0 inativadas', (string) $empresas);
-        $this->assertSame('3 criadas, 0 atualizadas, 0 inativadas, 1 ignorada: 7/OB09', (string) $obras);
+        $this->assertSame('3 atualizadas, 0 inativadas', (string) $empresas);
+        $this->assertSame('3 atualizadas, 0 inativadas', (string) $obras);
         $this->assertSame(3, Empresa::count());
         $this->assertSame(3, Obra::count());
 
@@ -46,8 +50,6 @@ class ImportarEmpresasObrasTest extends TestCase
         $this->assertSame('1', $obra->tipo_uau);
         $this->assertNull($obra->data_fim);
         $this->assertSame('Av. Perimetral Norte, 3000, Goiânia - GO', $obra->endereco->logradouro);
-
-        Log::shouldHaveReceived('warning')->once()->withArgs(fn ($mensagem) => str_contains($mensagem, '7/OB09'));
     }
 
     public function test_repetir_nao_duplica(): void
@@ -60,8 +62,8 @@ class ImportarEmpresasObrasTest extends TestCase
         $empresas = $this->importarEmpresas();
         $obras = $this->importarObras();
 
-        $this->assertSame('0 criadas, 0 atualizadas, 0 inativadas', (string) $empresas);
-        $this->assertSame('0 criadas, 0 atualizadas, 0 inativadas, 1 ignorada: 7/OB09', (string) $obras);
+        $this->assertSame('0 atualizadas, 0 inativadas', (string) $empresas);
+        $this->assertSame('0 atualizadas, 0 inativadas', (string) $obras);
         $this->assertSame(3, Empresa::count());
         $this->assertSame(3, Obra::count());
         $this->assertSame(3, Empresa::where('sincronizado_em', '>', now()->subSeconds(30))->count(), 'só sincronizado_em muda');
@@ -159,10 +161,12 @@ class ImportarEmpresasObrasTest extends TestCase
 
     public function test_lista_vazia_sem_ativos_locais_nao_suspende(): void
     {
+        Empresa::query()->update(['ativo' => false]);
+        Obra::query()->update(['ativo' => false]);
         $this->simularUau(['empresas-ativas.json' => [], 'obras-ativas.json' => []]);
 
-        $this->assertSame('0 criadas, 0 atualizadas, 0 inativadas', (string) $this->importarEmpresas());
-        $this->assertSame('0 criadas, 0 atualizadas, 0 inativadas', (string) $this->importarObras());
+        $this->assertSame('0 atualizadas, 0 inativadas', (string) $this->importarEmpresas());
+        $this->assertSame('0 atualizadas, 0 inativadas', (string) $this->importarObras());
     }
 
     public function test_lista_que_desativaria_mais_da_metade_suspende(): void
@@ -203,16 +207,46 @@ class ImportarEmpresasObrasTest extends TestCase
         }
     }
 
-    public function test_obra_sem_empresa_nao_cria_empresa_e_nao_impede_as_outras(): void
+    public function test_fora_de_uso_nao_e_criado_nem_atualizado(): void
     {
         $this->simularUau();
+        Empresa::where('uau_codigo', 3)->sole()->forceDelete();
+        $fora = Empresa::where('uau_codigo', 2)->sole();
+        $fora->update(['em_uso' => false, 'razao_social' => 'Nome antigo', 'ativo' => false]);
+        $obraFora = Obra::where('uau_codigo', 'OB02')->sole();
+        $obraFora->update(['em_uso' => false, 'descricao' => 'Descrição antiga']);
+
+        $this->assertSame(1, $this->importarEmpresas()->atualizadas);
+        $this->assertSame(2, $this->importarObras()->atualizadas);
+
+        $this->assertSame([1, 2], Empresa::orderBy('uau_codigo')->pluck('uau_codigo')->all(), 'a empresa 3 do UAU não é criada');
+        $this->assertSame('Nome antigo', $fora->fresh()->razao_social);
+        $this->assertFalse($fora->fresh()->ativo);
+        $this->assertSame('Descrição antiga', $obraFora->fresh()->descricao);
+        $this->assertNull(Obra::where('uau_codigo', 'OB09')->first());
+    }
+
+    public function test_sem_nada_em_uso_nao_chama_o_uau(): void
+    {
+        $this->simularUau();
+        Empresa::query()->update(['em_uso' => false]);
+        Obra::query()->update(['em_uso' => false]);
+
         $this->importarEmpresas();
+        $this->importarObras();
 
-        $resumo = $this->importarObras();
+        $this->assertDatabaseCount('integracao_logs', 0);
+    }
 
-        $this->assertSame(['7/OB09'], $resumo->ignoradas);
-        $this->assertNull(Empresa::withTrashed()->where('uau_codigo', 7)->first());
-        $this->assertSame(3, Obra::count());
+    public function test_uma_inativacao_so_nao_suspende_mesmo_acima_do_limite(): void
+    {
+        $this->simularUau();
+        Empresa::whereIn('uau_codigo', [1, 2])->update(['em_uso' => false]);
+        $this->simularUau(['empresas-ativas.json' => array_slice($this->dadosUau('empresas-ativas.json'), 0, 2)]);
+
+        $this->assertSame(1, $this->importarEmpresas()->inativadas);
+        $this->assertFalse(Empresa::where('uau_codigo', 3)->sole()->ativo);
+        $this->assertSame(2, Empresa::ativos()->count(), 'fora de uso não muda');
     }
 
     public function test_inativa_so_as_obras_das_empresas_que_vieram_na_lista(): void
