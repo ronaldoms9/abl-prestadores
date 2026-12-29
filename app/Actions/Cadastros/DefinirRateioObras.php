@@ -19,12 +19,12 @@ class DefinirRateioObras extends DefinirCentrosDeCusto
     {
     }
 
-    public function executar(Colaborador $colaborador, array $partes, CarbonInterface $inicio, ?string $descricaoForaDoUau = null): void
+    public function executar(Colaborador $colaborador, array $partes, CarbonInterface $inicio, ?int $empresaForaDoUauId = null): void
     {
         if ($this->competencias->fechada($inicio)) {
             throw ValidationException::withMessages(['obras' => 'O mês de '.$inicio->format('m/Y').' já foi fechado; o rateio só pode começar em um mês aberto.']);
         }
 
-        parent::executar($colaborador, $partes, $inicio, $descricaoForaDoUau);
+        parent::executar($colaborador, $partes, $inicio, $empresaForaDoUauId);
     }
 }

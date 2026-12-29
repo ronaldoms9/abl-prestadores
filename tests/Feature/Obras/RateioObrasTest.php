@@ -122,11 +122,12 @@ class RateioObrasTest extends TestCase
         $a = $this->obra('Alfa');
         $deFora = Obra::factory()->create(['descricao' => 'De outra empresa']);
         $c = $this->colaborador();
+        $spe = PessoaJuridica::factory()->create();
 
-        app(DefinirRateioObras::class)->executar($c, [['obra_id' => $a->id, 'percentual' => 50], ['obra_id' => $deFora->id, 'percentual' => 30]], Carbon::parse('2025-06-01'), 'SPE X');
+        app(DefinirRateioObras::class)->executar($c, [['obra_id' => $a->id, 'percentual' => 50], ['obra_id' => $deFora->id, 'percentual' => 30]], Carbon::parse('2025-06-01'), $spe->id);
 
-        $this->assertSame([[$a->id, '50.00', null], [$deFora->id, '30.00', null], [null, '20.00', 'SPE X']],
-            ColaboradorObra::where('colaborador_id', $c->id)->orderBy('id')->get()->map(fn ($l) => [$l->obra_id, $l->percentual, $l->descricao])->all());
+        $this->assertSame([[$a->id, '50.00', null], [$deFora->id, '30.00', null], [null, '20.00', $spe->id]],
+            ColaboradorObra::where('colaborador_id', $c->id)->orderBy('id')->get()->map(fn ($l) => [$l->obra_id, $l->percentual, $l->pessoa_juridica_id])->all());
     }
 
     public function test_recusa_comecar_em_mes_fechado(): void
