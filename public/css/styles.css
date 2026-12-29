@@ -203,3 +203,20 @@ body.login-page{
 .app-sidebar .sidebar-menu .nav-item.menu-open > .nav-link .nav-arrow{
     color: #fff !important;
 }
+
+/* Modais nunca passam da altura da tela: cabeçalho e rodapé ficam fixos e só o corpo rola. */
+.modal-content {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 1rem);
+    max-height: calc(100dvh - 1rem);
+}
+.modal-content > .modal-header,
+.modal-content > .modal-footer { flex-shrink: 0; }
+.modal-content > .modal-body { overflow-y: auto; min-height: 0; flex: 1 1 auto; }
+@media (min-width: 576px) {
+    .modal-content {
+        max-height: calc(100vh - 3.5rem);
+        max-height: calc(100dvh - 3.5rem);
+    }
+}

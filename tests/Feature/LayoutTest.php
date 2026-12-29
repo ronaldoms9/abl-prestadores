@@ -43,4 +43,13 @@ class LayoutTest extends TestCase
             ->assertDontSee('apexcharts')
             ->assertSee('--bs-primary: '.config('app.cor_primaria'), false);
     }
+
+    public function test_botao_fechar_do_modal_de_grupo_usa_o_atributo_do_bootstrap_5(): void
+    {
+        $this->actingAs($this->usuarioCom('grupo-create'))
+            ->get(route('grupo.form'))
+            ->assertOk()
+            ->assertSeeInOrder(['class="modal-footer', 'data-bs-dismiss="modal"', 'Fechar'], false)
+            ->assertDontSee('data-dismiss=', false);
+    }
 }
