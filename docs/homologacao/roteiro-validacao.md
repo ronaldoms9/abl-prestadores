@@ -42,15 +42,23 @@ Todos veem o "Dashboard". Além dele:
 
 ## Critério 2 — Empresas e obras ativas batem com o UAU
 
-**Quem faz:** quem conhece o cadastro do UAU (Financeiro ou Controladoria).
+**Quem faz:** o Administrador escolhe as empresas e obras; quem conhece o cadastro do UAU
+(Financeiro ou Controladoria) confere.
 
-1. Escolha no UAU de homologação 5 empresas e 10 obras ativas, de empresas diferentes.
-2. No sistema, em Empresas, procure cada empresa pela razão social ou pelo CNPJ (com ou sem pontos).
-   Confira o código, o CNPJ e o número de obras ativas. Abra "Detalhes" e confira as obras.
+O sistema mostra e sincroniza só as empresas e obras escolhidas. As que já estavam ligadas
+a colaboradores já vêm escolhidas.
+
+1. Com o Administrador, em Empresas, clique em "Escolher empresas e obras". Procure 5 empresas
+   ativas do UAU, clique em "Usar" em cada uma e marque ao menos 10 obras no total.
+2. Em Empresas, procure cada empresa pela razão social ou pelo CNPJ (com ou sem pontos).
+   Confira o código, o CNPJ e o número de obras escolhidas. Abra "Detalhes" e confira as obras.
 3. Em Obras, filtre pela empresa e procure cada obra pelo código ou pela descrição.
    Confira a descrição e as datas.
+4. No cadastro de um colaborador, abra as listas de empresa e de centro de custo.
+5. De volta à tela de escolha, tente "Deixar de usar" uma empresa que tem colaborador ativo.
 
-**Esperado:** tudo igual ao UAU. Uma empresa ou obra inativa no UAU aparece com o filtro
+**Esperado:** tudo igual ao UAU. As listas do colaborador mostram só o que foi escolhido. A
+empresa com colaborador ativo não sai de uso, e a tela explica por quê. Uma empresa ou obra inativa no UAU aparece com o filtro
 "Inativos", e não com "Ativos".
 
 **Observação:** a coluna "Status UAU" mostra o código do status (ex.: "Código 0") até a
