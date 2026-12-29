@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\AsEndereco;
 use App\Models\Concerns\Ativavel;
+use App\Models\Concerns\EscolhidoParaUso;
 use App\Models\Concerns\RegistraAutoria;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Obra extends Model
 {
-    use Ativavel, HasFactory, RegistraAutoria, SoftDeletes;
+    use Ativavel, EscolhidoParaUso, HasFactory, RegistraAutoria, SoftDeletes;
 
     protected $table = 'obras';
 
@@ -26,6 +27,7 @@ class Obra extends Model
         'data_inicio',
         'data_fim',
         'ativo',
+        'em_uso',
         'sincronizado_em',
     ];
 
@@ -37,6 +39,7 @@ class Obra extends Model
         return [
             'endereco' => AsEndereco::class,
             'ativo' => 'boolean',
+            'em_uso' => 'boolean',
             'data_inicio' => 'date',
             'data_fim' => 'date',
             'sincronizado_em' => 'datetime',

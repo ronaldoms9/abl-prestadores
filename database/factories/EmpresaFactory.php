@@ -29,6 +29,7 @@ class EmpresaFactory extends Factory
             ),
             'telefone' => fake()->numerify('629########'),
             'ativo' => true,
+            'em_uso' => true,
             'sincronizado_em' => null,
         ];
     }
@@ -36,6 +37,11 @@ class EmpresaFactory extends Factory
     public function inativo(): static
     {
         return $this->state(fn () => ['ativo' => false]);
+    }
+
+    public function foraDeUso(): static
+    {
+        return $this->state(fn () => ['em_uso' => false]);
     }
 
     public function sincronizado(): static
