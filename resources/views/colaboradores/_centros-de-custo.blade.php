@@ -85,15 +85,23 @@
     </form>
     <template id="modelo-linha-rateio">
         <div class="row g-2 mb-1 linha-rateio">
-            <div class="col-8">
-                <select class="form-select form-select-sm" data-campo="obra_id" aria-label="Obra">
-                    <option value="">Escolha a obra</option>
-                    @foreach ($obrasParaRateio as $obra)
-                        <option value="{{ $obra->id }}">{{ \App\Models\ColaboradorObra::rotuloDaObra($obra) }}</option>
+            <div class="col-12 col-sm-5">
+                <select class="form-select form-select-sm select2 empresa-da-linha" aria-label="Empresa">
+                    <option value="">Escolha a empresa</option>
+                    @foreach ($obrasParaRateio->unique('empresa_id') as $obra)
+                        <option value="{{ $obra->empresa_id }}">{{ $obra->empresa?->razao_social ?? 'Empresa excluída' }}</option>
                     @endforeach
                 </select>
             </div>
-            <div class="col-3">
+            <div class="col-7 col-sm-4">
+                <select class="form-select form-select-sm select2" data-campo="obra_id" aria-label="Obra">
+                    <option value="">Escolha a obra</option>
+                    @foreach ($obrasParaRateio as $obra)
+                        <option value="{{ $obra->id }}" data-empresa="{{ $obra->empresa_id }}">{{ $obra->descricao }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-4 col-sm-2">
                 <input type="number" step="0.01" min="0.01" max="100" class="form-control form-control-sm" data-campo="percentual" aria-label="Percentual" placeholder="%">
             </div>
             <div class="col-1"><button type="button" class="btn btn-link btn-sm text-danger p-0 remover-linha" aria-label="Remover">&times;</button></div>
