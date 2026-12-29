@@ -17,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class PessoaFisica extends Model
 {
@@ -74,6 +76,26 @@ class PessoaFisica extends Model
             ->withPivot('utilizado_em', 'importacao_pessoa_id')
             ->withTimestamps()
             ->wherePivotNull('deleted_at');
+    }
+
+    /**
+     * Pessoas jurídicas vinculadas (E1, fatia 7g): responsáveis vigentes primeiro,
+     * depois os vínculos da planilha, sem repetir. `desde` só vem no responsável.
+     *
+     * @return Collection<int, array{pessoa: PessoaJuridica, desde: ?\Carbon\CarbonInterface}>
+     */
+    public function pessoasJuridicasVinculadas(): Collection
+    {
+        $responsaveis = $this->responsabilidades->toBase()
+            ->filter(fn (ResponsavelPessoaJuridica $v) => $v->fim === null && $v->pessoaJuridica !== null)
+            ->map(fn (ResponsavelPessoaJuridica $v) => ['pessoa' => $v->pessoaJuridica, 'desde' => $v->inicio]);
+        $sugeridas = $this->pessoasJuridicasSugeridas->toBase()
+            ->map(fn (PessoaJuridica $p) => ['pessoa' => $p, 'desde' => null]);
+
+        return $responsaveis->concat($sugeridas)
+            ->unique(fn (array $v) => $v['pessoa']->id)
+            ->sortBy(fn (array $v) => ($v['desde'] ? '0' : '1').Str::lower(Str::ascii($v['pessoa']->razao_social)))
+            ->values();
     }
 
     public function colaboradores(): HasMany

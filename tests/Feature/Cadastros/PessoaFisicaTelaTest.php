@@ -86,13 +86,14 @@ class PessoaFisicaTelaTest extends TestCase
             ->assertSee('MAR Engenharia Ltda');
     }
 
-    public function test_detalhe_sem_vinculo_explica_de_onde_vem(): void
+    public function test_detalhe_sem_vinculo_diz_que_nao_ha_pj_vinculada(): void
     {
         $pessoa = PessoaFisica::factory()->create();
 
         $this->actingAs($this->usuario)
             ->get(route('pessoa-fisica.show', $pessoa->id))
-            ->assertSee('Os vínculos são sugeridos pela carga da planilha');
+            ->assertSee('Nenhuma pessoa jurídica vinculada.')
+            ->assertDontSee('carga da planilha');
     }
 
     public function test_endereco_antigo_da_lista_leva_a_tela_unica_filtrada(): void

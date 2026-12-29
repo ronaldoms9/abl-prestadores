@@ -77,8 +77,8 @@ ABL PRIME informar o significado de cada código. Depois disso, passa a mostrar 
 - cada linha tem um resultado. "Importada" ou "Já existia" quando o UAU tem a pessoa;
   "Não encontrada" quando não tem; "Inativa" quando a pessoa está inativa no UAU;
   "Inválida" quando o CPF/CNPJ tem dígito errado (essa linha nem é consultada);
-- linhas com CPF e CNPJ das duas pessoas criam um "vínculo sugerido", que aparece no
-  detalhe da pessoa física e da jurídica;
+- linhas com CPF e CNPJ das duas pessoas criam um vínculo, que aparece no detalhe da
+  pessoa física ("Pessoa jurídica vinculada") e da jurídica ("Pessoa física vinculada");
 - na segunda carga, tudo vira "Já existia" e nada é duplicado.
 - as pessoas carregadas aparecem na tela Pessoas, físicas e jurídicas na mesma lista;
 - se a carga falhar ou ficar parada, a tela dela mostra o motivo e o botão "Reprocessar",
