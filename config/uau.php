@@ -57,6 +57,7 @@ return [
     // diferenciar maiúsculas. Nunca gravar senha, token ou dado bancário.
     'campos_ocultos' => [
         'senha', 'senhauauweb', 'loguinuauweb', 'dadosbancarios',
+        'chavepix', 'chavespix', 'conta', 'agencia', 'banco', 'codigobanco',
         'token', 'authorization', 'x-integration-authorization',
         // Login e senha do portal do UAU em Pessoas/ConsultarPessoasPorCondicao (fatia 6b).
         'senhaloginpessoa', 'loginpessoa', 'senha_pes', 'login_pes',

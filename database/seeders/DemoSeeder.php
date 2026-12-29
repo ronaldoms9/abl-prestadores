@@ -291,7 +291,7 @@ class DemoSeeder extends Seeder
                 'email' => "{$emailBase}@email.com",
                 'telefone' => '62'.$faker->numerify('9########'),
                 'endereco' => ['logradouro' => $faker->streetName(), 'numero' => (string) $faker->buildingNumber(), 'bairro' => 'Setor '.$faker->randomElement(['Bueno', 'Marista', 'Oeste', 'Jardim América']), 'cidade' => 'Goiânia', 'uf' => 'GO', 'cep' => '74'.$faker->numerify('######')],
-                'bancos' => [['banco' => $banco, 'agencia' => $faker->numerify('####'), 'conta' => $faker->numerify('#####-#'), 'tipo' => 'corrente', 'tipo_chave_pix' => 'cpf', 'chave_pix' => null]],
+                'bancos' => [['banco' => $banco, 'agencia' => $faker->numerify('####'), 'conta' => $faker->numerify('#####-#'), 'tipo' => 'corrente']],
             ]);
 
             $pj = $salvarPj->executar(null, [
@@ -304,7 +304,7 @@ class DemoSeeder extends Seeder
                 'telefone' => '62'.$faker->numerify('3#######'),
                 'endereco' => ['logradouro' => $faker->streetName(), 'numero' => (string) $faker->buildingNumber(), 'bairro' => 'Setor Marista', 'cidade' => 'Goiânia', 'uf' => 'GO', 'cep' => '74150'.$faker->numerify('###')],
                 'responsavel_id' => $pf->id,
-                'bancos' => [['banco' => $banco, 'agencia' => $faker->numerify('####'), 'conta' => $faker->numerify('#####-#'), 'tipo' => 'corrente', 'tipo_chave_pix' => 'cnpj', 'chave_pix' => null]],
+                'bancos' => [['banco' => $banco, 'agencia' => $faker->numerify('####'), 'conta' => $faker->numerify('#####-#'), 'tipo' => 'corrente']],
             ]);
 
             $colab = $salvarColab->executar(null, [

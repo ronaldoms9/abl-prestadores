@@ -62,6 +62,9 @@
     <h6 class="text-semibold mt-3">Dados bancários</h6>
     @include('cadastros._bancos')
 
+    <h6 class="text-semibold mt-3">Chaves PIX</h6>
+    @include('cadastros._chaves-pix')
+
     @permission('documento-list')
         @include('cadastros._documentos', [
             'donoApelido' => 'pessoa-juridica',

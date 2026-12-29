@@ -81,14 +81,18 @@ class DtosTest extends TestCase
         $this->assertSame('04252011000110', $cnpj->documento);
     }
 
-    public function test_senha_login_do_portal_e_dados_bancarios_nao_entram_no_dto(): void
+    public function test_senha_e_login_do_portal_nao_entram_no_dto_mas_dados_bancarios_sim(): void
     {
         $pessoa = PessoaUau::fromArray($this->exemplo('pessoas/03174682940.json'));
         $serializado = json_encode((array) $pessoa, JSON_UNESCAPED_UNICODE).serialize($pessoa);
 
         $this->assertStringNotContainsString('segredo-uau-web-123', $serializado);
         $this->assertStringNotContainsString('joaoweb', $serializado);
-        $this->assertStringNotContainsString('56789-0', $serializado);
+        $this->assertCount(1, $pessoa->dadosBancarios);
+        $this->assertSame(1, $pessoa->dadosBancarios[0]->banco);
+        $this->assertSame('1234', $pessoa->dadosBancarios[0]->agencia);
+        $this->assertSame('56789-0', $pessoa->dadosBancarios[0]->conta);
+        $this->assertTrue($pessoa->dadosBancarios[0]->padrao);
     }
 
     public function test_campos_sem_diferenciar_maiusculas(): void

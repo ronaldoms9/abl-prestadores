@@ -3,13 +3,17 @@
 namespace App\Actions\Uau;
 
 use App\Enums\EnvioUau;
+use App\Integrations\Uau\Data\ChavePixUau;
+use App\Integrations\Uau\Data\ContaBancariaUau;
 use App\Integrations\Uau\Data\PessoaUau;
+use App\Integrations\Uau\Exceptions\UauException;
 use App\Integrations\Uau\Exceptions\UauRejeitou;
 use App\Integrations\Uau\Mappers\PessoaUauPayload;
 use App\Integrations\Uau\Mappers\RetratoPessoa;
 use App\Integrations\Uau\UauGateway;
 use App\Models\PessoaFisica;
 use App\Models\PessoaJuridica;
+use App\Support\Bancos;
 
 /**
  * Grava uma PF ou PJ no UAU (E2 fatia 4, D4.5). Chamada só pelo EnviarPessoaUauJob,
@@ -111,6 +115,8 @@ class EnviarPessoa
             // O código fica gravado antes da releitura: se ela falhar, a nova tentativa altera em vez de incluir.
             $pessoa->forceFill(['uau_codigo' => $codigo, 'uau_retrato' => $local])->saveQuietly();
 
+            $this->sincronizarFinanceiroNoUau($pessoa, $uau, $codigo, []);
+
             return $this->confirmar($pessoa, $uau, $local);
         }
 
@@ -135,6 +141,8 @@ class EnviarPessoa
         }
 
         if (RetratoPessoa::diferencas($local, $retratoUau) === []) {
+            $this->sincronizarFinanceiroNoUau($pessoa, $uau, $remota->codigo, $remota->dadosBancarios);
+
             return $this->sincronizada($pessoa, $retratoUau, $remota);
         }
 
@@ -148,6 +156,8 @@ class EnviarPessoa
 
         $uau->gravarPessoa(PessoaUauPayload::corpo($pessoa, $cadastro, self::usuario(), $pessoa->uau_retrato));
         $pessoa->forceFill(['uau_retrato' => $local])->saveQuietly();
+
+        $this->sincronizarFinanceiroNoUau($pessoa, $uau, $remota->codigo, $remota->dadosBancarios);
 
         return $this->confirmar($pessoa, $uau, $local);
     }
@@ -215,6 +225,103 @@ class EnviarPessoa
         self::marcarErro($pessoa, $mensagem);
 
         return EnvioUau::Erro;
+    }
+
+    /**
+     * Espelha contas bancárias e chaves PIX locais no UAU (E2 fatia 4b):
+     * inclui novas/alteradas, define a principal e exclui as removidas.
+     *
+     * @param  list<ContaBancariaUau>  $contasRemotas
+     */
+    private function sincronizarFinanceiroNoUau(PessoaFisica|PessoaJuridica $pessoa, UauGateway $uau, int $codigoPessoa, array $contasRemotas): void
+    {
+        $this->sincronizarContasNoUau($pessoa, $uau, $codigoPessoa, $contasRemotas);
+        $this->sincronizarPixNoUau($pessoa, $uau);
+    }
+
+    /** @param  list<ContaBancariaUau>  $contasRemotas */
+    private function sincronizarContasNoUau(PessoaFisica|PessoaJuridica $pessoa, UauGateway $uau, int $codigoPessoa, array $contasRemotas): void
+    {
+        $remotasPorChave = [];
+        foreach ($contasRemotas as $remota) {
+            $remotasPorChave[$remota->chaveNatural()] = $remota;
+        }
+
+        $locais = $pessoa->dadosBancarios()->get();
+        $locaisPorChave = [];
+        $principalLocal = null;
+
+        foreach ($locais as $conta) {
+            $codigoBanco = Bancos::codigo($conta->banco);
+            if ($codigoBanco === null) {
+                continue;
+            }
+
+            $chave = ContaBancariaUau::montarChave($codigoBanco, $conta->agencia, $conta->conta);
+            $locaisPorChave[$chave] = [$codigoBanco, $conta];
+
+            $remota = $remotasPorChave[$chave] ?? null;
+            if ($remota === null || $remota->tipo !== $conta->tipo) {
+                $uau->gravarContaBancaria($codigoPessoa, $codigoBanco, $conta->agencia, $conta->conta, $conta->tipo, (bool) $conta->principal);
+            }
+
+            if ($conta->principal) {
+                $principalLocal = [$chave, $codigoBanco, $conta];
+            }
+        }
+
+        foreach ($remotasPorChave as $chave => $remota) {
+            if (! isset($locaisPorChave[$chave])) {
+                $uau->excluirContaBancaria($codigoPessoa, $remota->banco, $remota->agencia, $remota->conta);
+            }
+        }
+
+        if ($principalLocal !== null) {
+            [$chavePrincipal, $codigoBanco, $contaPrincipal] = $principalLocal;
+            if (($remotasPorChave[$chavePrincipal] ?? null)?->padrao !== true) {
+                $uau->alterarContaPadrao($codigoPessoa, $codigoBanco, $contaPrincipal->agencia, $contaPrincipal->conta);
+            }
+        }
+    }
+
+    private function sincronizarPixNoUau(PessoaFisica|PessoaJuridica $pessoa, UauGateway $uau): void
+    {
+        $documento = $pessoa->documentoUau();
+        $locais = $pessoa->chavesPix()->get();
+
+        try {
+            $remotas = $uau->chavesPixPorDocumento($documento);
+        } catch (UauException $e) {
+            if ($locais->isEmpty()) {
+                return;
+            }
+
+            throw $e;
+        }
+
+        $remotasPorChave = [];
+        foreach ($remotas as $remota) {
+            $remotasPorChave[$remota->chaveNatural()] = $remota;
+        }
+
+        $locaisPorChave = [];
+        foreach ($locais as $chavePix) {
+            $chaveId = ChavePixUau::montarChave($chavePix->tipo, $chavePix->chave);
+            $locaisPorChave[$chaveId] = $chavePix;
+            $remota = $remotasPorChave[$chaveId] ?? null;
+
+            if ($remota === null) {
+                $uau->cadastrarChavePix($documento, $chavePix->chave, $chavePix->tipo, (bool) $chavePix->principal, (bool) $chavePix->ativo);
+            } elseif ($remota->padrao !== (bool) $chavePix->principal || $remota->ativo !== (bool) $chavePix->ativo) {
+                $uau->atualizarChavePix($documento, $chavePix->chave, $chavePix->tipo, (bool) $chavePix->principal, (bool) $chavePix->ativo);
+            }
+        }
+
+        foreach ($remotasPorChave as $chaveId => $remota) {
+            if (! isset($locaisPorChave[$chaveId])) {
+                $uau->excluirChavePix($documento, $remota->chave, $remota->tipo);
+            }
+        }
     }
 
     private static function usuario(): string
