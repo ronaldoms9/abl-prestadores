@@ -31,6 +31,7 @@ class ObraFactory extends Factory
             'data_inicio' => fake()->dateTimeBetween('-1 year', 'now')->format('Y-m-d'),
             'data_fim' => fake()->dateTimeBetween('now', '+1 year')->format('Y-m-d'),
             'ativo' => true,
+            'em_uso' => true,
             'sincronizado_em' => null,
         ];
     }
@@ -38,6 +39,11 @@ class ObraFactory extends Factory
     public function inativo(): static
     {
         return $this->state(fn () => ['ativo' => false]);
+    }
+
+    public function foraDeUso(): static
+    {
+        return $this->state(fn () => ['em_uso' => false]);
     }
 
     public function sincronizado(): static

@@ -57,7 +57,7 @@ return [
         ['titulo' => 'Minhas notas', 'rota' => 'portal.notas', 'permissao' => 'portal-acessar', 'ativo' => ['portal.notas', 'portal.nota.*']],
     ]],
     ['titulo' => 'Equipes', 'icone' => 'bi bi-diagram-3', 'rota' => 'equipe.index', 'permissao' => 'equipe-list'],
-    ['titulo' => 'Empresas', 'icone' => 'bi bi-building', 'rota' => 'empresa.index', 'permissao' => 'empresa-list'],
+    ['titulo' => 'Empresas', 'icone' => 'bi bi-building', 'rota' => 'empresa.index', 'permissao' => 'empresa-list', 'ativo' => ['empresa.*', 'empresa-escolha.*']],
     ['titulo' => 'Obras', 'icone' => 'bi bi-cone-striped', 'rota' => 'obra.index', 'permissao' => 'obra-list'],
     ['titulo' => 'Integrações', 'icone' => 'bi bi-arrow-left-right', 'rota' => 'integracao.index', 'permissao' => 'integracao-list'],
     ['titulo' => 'De-para do UAU', 'icone' => 'bi bi-signpost-split', 'rota' => 'uau-depara.index', 'permissao' => 'uau-depara-editar', 'ativo' => ['uau-depara.*']],

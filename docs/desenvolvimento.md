@@ -96,9 +96,16 @@ Código em `app/Integrations/Uau/`. Tudo passa pela interface `UauGateway`.
   ```
   A cadeia executa `ImportarEmpresasJob`, `ImportarObrasJob` e `ConciliarPessoasJob`. Se
   um elo falhar, os seguintes são interrompidos para evitar dados inconsistentes.
+- **Só o que está em uso (E1 fatia 7h):** `empresas.em_uso` e `obras.em_uso` guardam a
+  escolha do administrador (permissão `empresa-obra-escolher`, tela Empresas › "Escolher
+  empresas e obras"). A sincronização atualiza só esses registros e não cria nenhum: quem
+  inclui é a tela, na hora. Sem nada em uso, o UAU não é chamado. A lista da tela vem do
+  UAU pelo `CarregarCatalogoUauJob` (fila `uau-busca`) e fica 60 minutos no cache
+  (`CatalogoUau`). Em seleções, use `Empresa::disponiveis()` e `Obra::disponiveis()`
+  (em uso e ativas), nunca só `ativos()`.
 - **Trava da lista vazia e suspeita:** se o UAU retornar uma lista vazia enquanto houver
-  registros ativos no banco, ou uma queda que desativaria mais da metade dos ativos
-  (`config('uau.limite_inativacao') = 0.5`), a importação lança `ImportacaoSuspensa`
+  registros em uso e ativos no banco, ou uma queda que desativaria mais da metade deles
+  (`config('uau.limite_inativacao') = 0.5`, a partir de 2 inativações), a importação lança `ImportacaoSuspensa`
   e não altera nada. Para desativações legítimas em massa, ajuste `UAU_LIMITE_INATIVACAO=1.0`
   no `.env` temporariamente.
 - **Monitoramento** (`Integrações`, permissão `integracao-list`): cada linha de

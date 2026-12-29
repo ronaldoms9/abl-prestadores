@@ -5,6 +5,8 @@ namespace Tests\Concerns;
 use App\Integrations\Uau\FakeUauClient;
 use App\Integrations\Uau\RegistroIntegracao;
 use App\Integrations\Uau\UauGateway;
+use App\Models\Empresa;
+use App\Models\Obra;
 use Illuminate\Support\Facades\File;
 
 /**
@@ -50,5 +52,17 @@ trait UauSimulado
     protected function dadosUau(string $arquivo): mixed
     {
         return json_decode(File::get(resource_path("fixtures/uau/{$arquivo}")), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /** As 3 empresas e as 3 obras dos dados simulados em uso, mas ainda sem os dados do UAU (E1 fatia 7h). */
+    protected function usarEmpresasEObrasDoUau(): void
+    {
+        foreach ([1, 2, 3] as $codigo) {
+            Empresa::factory()->create(['uau_codigo' => $codigo]);
+        }
+
+        foreach ([[1, 'OB01'], [2, 'OB01'], [1, 'OB02']] as [$empresa, $codigo]) {
+            Obra::factory()->create(['empresa_id' => Empresa::where('uau_codigo', $empresa)->sole()->id, 'uau_codigo' => $codigo]);
+        }
     }
 }

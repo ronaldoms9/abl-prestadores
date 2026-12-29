@@ -351,6 +351,17 @@ Route::group(['middleware' => 'auth'], function () {
         Route::get('/{id}', [$c, 'show'])->whereNumber('id')->name('equipe.show')->middleware('permission:equipe-list');
     });
 
+    // Empresas e obras do UAU usadas no sistema (E1 fatia 7h).
+    Route::group(['prefix' => 'empresas/escolher', 'middleware' => 'permission:empresa-obra-escolher'], function(){
+        $c = App\Http\Controllers\Cadastros\EscolhaEmpresaObraController::class;
+        Route::get('/', [$c, 'index'])->name('empresa-escolha.index');
+        Route::get('/lista', [$c, 'lista'])->name('empresa-escolha.lista');
+        Route::post('/atualizar', [$c, 'atualizar'])->name('empresa-escolha.atualizar');
+        Route::post('/{codigo}', [$c, 'empresa'])->whereNumber('codigo')->name('empresa-escolha.empresa');
+        Route::get('/{codigo}/obras', [$c, 'obras'])->whereNumber('codigo')->name('empresa-escolha.obras');
+        Route::post('/{codigo}/obras', [$c, 'definirObras'])->whereNumber('codigo')->name('empresa-escolha.obras.store');
+    });
+
     Route::group(['prefix' => 'empresas', 'middleware' => 'permission:empresa-list'], function(){
         Route::get('/', [App\Http\Controllers\Cadastros\EmpresaController::class, 'index'])->name('empresa.index');
         Route::get('/{id}', [App\Http\Controllers\Cadastros\EmpresaController::class, 'show'])

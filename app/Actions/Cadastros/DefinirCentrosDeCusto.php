@@ -14,7 +14,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Define os centros de custo do colaborador a partir de uma data (E1 fatia 7d).
  *
- * - Obras de qualquer empresa, ativas, sem repetir, de 0,01% a 100% cada.
+ * - Obras de qualquer empresa, em uso e ativas, sem repetir, de 0,01% a 100% cada.
+ *   A obra que o colaborador já tem vale mesmo fora de uso (E1 fatia 7h).
  * - A soma das obras vai até 100%. O que falta vira a linha "Fora do UAU", sem
  *   obra, com a descrição opcional. As linhas de cada vigência somam 100.
  * - Vigência: as linhas que começam na data ou depois são substituídas, e as
@@ -156,6 +157,8 @@ class DefinirCentrosDeCusto
         }
 
         $obras = Obra::query()->whereIn('id', array_column($normalizadas, 'obra_id'))->get()->keyBy('id');
+        $atuais = ColaboradorObra::query()->where('colaborador_id', $colaborador->id)->vigentesEm(now())->whereNotNull('obra_id')->pluck('obra_id')
+            ->push($colaborador->obra_id)->all();
         foreach ($normalizadas as $p) {
             $obra = $obras->get($p['obra_id']);
 
@@ -164,6 +167,9 @@ class DefinirCentrosDeCusto
             }
             if (! $obra->ativo) {
                 throw $erro('A obra '.$obra->descricao.' está inativa e não pode entrar num rateio novo.');
+            }
+            if (! $obra->em_uso && ! in_array($obra->id, $atuais, true)) {
+                throw $erro('A obra '.$obra->descricao.' não está em uso no sistema.');
             }
         }
 

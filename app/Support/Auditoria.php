@@ -11,6 +11,7 @@ use App\Models\Contrato;
 use App\Models\NotaFiscal;
 use App\Models\ContratoModelo;
 use App\Models\DocumentoTipo;
+use App\Models\Empresa;
 use App\Models\Equipe;
 use App\Models\IntegracaoLog;
 use App\Models\PessoaFisica;
@@ -88,6 +89,10 @@ class Auditoria
         'matriz-qualificacoes-alterada' => 'Matriz de qualificações alterada',
         'qualificacao-registrada' => 'Qualificação registrada',
         'qualificacao-excluida' => 'Qualificação excluída',
+        'empresa-em-uso' => 'Empresa colocada em uso',
+        'empresa-fora-de-uso' => 'Empresa retirada de uso',
+        'obras-em-uso' => 'Obras colocadas em uso',
+        'obras-fora-de-uso' => 'Obras retiradas de uso',
         'equipe-criado' => 'Equipe criada',
         'equipe-alterado' => 'Equipe alterada',
         'equipe-excluido' => 'Equipe excluída',
@@ -158,6 +163,7 @@ class Auditoria
     /** Tipo de objeto => [rótulo, atributo que o identifica]. */
     public const OBJETOS = [
         User::class => ['Usuário', 'name'],
+        Empresa::class => ['Empresa', 'razao_social'],
         Equipe::class => ['Equipe', 'nome'],
         Cargo::class => ['Cargo', 'nome'],
         QualificacaoTipo::class => ['Tipo de qualificação', 'nome'],

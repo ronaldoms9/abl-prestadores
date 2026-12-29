@@ -52,6 +52,7 @@ class PermissionSeeder extends Seeder
 
             ['name' => 'empresa-list', 'display_name' => 'Ver empresas', 'module' => 'Cadastros UAU'],
             ['name' => 'obra-list', 'display_name' => 'Ver obras', 'module' => 'Cadastros UAU'],
+            ['name' => 'empresa-obra-escolher', 'display_name' => 'Escolher empresas e obras', 'description' => 'Define quais empresas e obras do UAU são usadas no sistema', 'module' => 'Cadastros UAU'],
 
             ['name' => 'pessoa-list', 'display_name' => 'Ver pessoas', 'module' => 'Pessoas'],
             ['name' => 'pessoa-create', 'display_name' => 'Cadastrar pessoas', 'description' => 'Cadastra pessoas físicas e jurídicas', 'module' => 'Pessoas'],
