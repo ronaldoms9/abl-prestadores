@@ -31,7 +31,7 @@
             <select id="obra_id" name="obra_id" class="form-select">
                 <option value="">Selecione</option>
                 @foreach ($obras as $o)
-                    <option value="{{ $o->id }}" @selected($feriado->obra_id === $o->id)>{{ ($o->codigo ? $o->codigo.' · ' : '').$o->descricao }}</option>
+                    <option value="{{ $o->id }}" @selected($feriado->obra_id === $o->id)>{{ $o->uau_codigo.' · '.$o->descricao }}</option>
                 @endforeach
             </select>
         </div>

@@ -8,7 +8,7 @@ O agendador (`php artisan schedule:run` a cada minuto, via cron) dispara, em ord
 
 | Hora | Comando | O que faz |
 | --- | --- | --- |
-| 05:00 | `uau:sincronizar` | importa empresas, obras e pessoas do UAU |
+| 05:00 | `uau:sincronizar` | atualiza com o UAU as pessoas e as empresas e obras em uso |
 | 05:30 | `ferias:periodos` | abre o próximo período aquisitivo de quem completou 12 meses |
 | 06:30 a 07:15 | `alertas:documentos`, `alertas:qualificacoes`, `alertas:contratos`, `alertas:ferias` | resumos por e-mail |
 | 07:20 | `ferias:pendentes` | lembra cada aprovador das férias que esperam a decisão dele |

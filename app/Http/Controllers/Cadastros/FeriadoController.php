@@ -29,10 +29,13 @@ class FeriadoController extends Controller
 
     public function form($id = 0)
     {
+        $feriado = $id ? Feriado::findOrFail($id) : new Feriado(['abrangencia' => AbrangenciaFeriado::Nacional]);
+
         return view('feriados.form', [
-            'feriado' => $id ? Feriado::findOrFail($id) : new Feriado(['abrangencia' => AbrangenciaFeriado::Nacional]),
+            'feriado' => $feriado,
             'abrangencias' => AbrangenciaFeriado::cases(),
-            'obras' => Obra::query()->ativos()->orderBy('descricao')->get(['id', 'codigo', 'descricao']),
+            'obras' => Obra::query()->where(fn ($q) => $q->disponiveis()->orWhere('id', $feriado->obra_id))
+                ->orderBy('descricao')->get(['id', 'uau_codigo', 'descricao']),
         ]);
     }
 
@@ -44,7 +47,8 @@ class FeriadoController extends Controller
             'data' => ['required', 'date'],
             'descricao' => ['required', 'string', 'max:255'],
             'abrangencia' => ['required', Rule::enum(AbrangenciaFeriado::class)],
-            'obra_id' => ['nullable', Rule::exists('obras', 'id')],
+            'obra_id' => ['nullable', Rule::exists('obras', 'id')
+                ->where(fn ($q) => $q->where(fn ($w) => $w->where('em_uso', true)->orWhere('id', $feriado?->obra_id)))],
         ], ['data' => 'data', 'descricao' => 'descrição', 'obra_id' => 'obra']);
 
         try {

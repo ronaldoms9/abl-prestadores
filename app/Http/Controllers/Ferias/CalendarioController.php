@@ -15,7 +15,7 @@ class CalendarioController extends Controller
     public function index(Request $request)
     {
         return view('ferias.calendario', [
-            'obras' => Obra::query()->ativos()->orderBy('descricao')->get(['id', 'codigo', 'descricao']),
+            'obras' => Obra::query()->disponiveis()->orderBy('descricao')->get(['id', 'uau_codigo', 'descricao']),
             'equipes' => Equipe::query()->ativos()->orderBy('nome')->get(['id', 'nome']),
         ]);
     }

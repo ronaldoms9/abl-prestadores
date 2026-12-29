@@ -28,7 +28,7 @@
                     <label for="obra_id" class="small text-semibold">Obra</label>
                     <select id="obra_id" name="obra_id" class="form-select form-select-sm">
                         <option value="">Todas</option>
-                        @foreach ($obras as $o)<option value="{{ $o->id }}" @selected((int) ($filtros['obra_id'] ?? 0) === $o->id)>{{ ($o->codigo ? $o->codigo.' · ' : '').$o->descricao }}</option>@endforeach
+                        @foreach ($obras as $o)<option value="{{ $o->id }}" @selected((int) ($filtros['obra_id'] ?? 0) === $o->id)>{{ $o->uau_codigo.' · '.$o->descricao }}</option>@endforeach
                     </select>
                 </div>
                 <div class="col-sm-2"><label for="busca" class="small text-semibold">Colaborador</label><input id="busca" type="text" name="busca" value="{{ $filtros['busca'] ?? '' }}" class="form-control form-control-sm" placeholder="Nome"></div>

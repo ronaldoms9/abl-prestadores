@@ -29,7 +29,7 @@
                                 <td class="text-nowrap">{{ $f->data->format('d/m/Y') }}</td>
                                 <td>{{ $f->descricao }}</td>
                                 <td>{{ $f->abrangencia->rotulo() }}</td>
-                                <td>{{ $f->obra ? (($f->obra->codigo ? $f->obra->codigo.' · ' : '').$f->obra->descricao) : 'Todas' }}</td>
+                                <td>{{ $f->obra ? $f->obra->uau_codigo.' · '.$f->obra->descricao : 'Todas' }}</td>
                                 <td class="text-end text-nowrap">
                                     @permission('feriado-gerir')
                                         <a href="javascript:requestIntoModal('{{ route('feriado.form', $f->id) }}')" class="text-primary acao-icone" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a>

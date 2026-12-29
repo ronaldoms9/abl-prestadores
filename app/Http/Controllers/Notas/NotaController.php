@@ -55,7 +55,7 @@ class NotaController extends Controller
             'competencia' => $competencia,
             'fechamentos' => $fechamentos,
             'filtros' => $filtros,
-            'obras' => Obra::query()->ativos()->orderBy('descricao')->get(['id', 'codigo', 'descricao']),
+            'obras' => Obra::query()->disponiveis()->orderBy('descricao')->get(['id', 'uau_codigo', 'descricao']),
             'statuses' => StatusNota::cases(),
         ]);
     }

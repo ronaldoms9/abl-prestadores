@@ -126,11 +126,11 @@ class DemoSeeder extends Seeder
 
         $incorporadora = Empresa::create([
             'uau_codigo' => 1, 'cnpj' => '11222333000181', 'razao_social' => 'ABL PRIME Incorporadora Ltda',
-            'telefone' => '6232345600', 'ativo' => true, 'endereco' => $end('Avenida T-9', '1500', 'Setor Bueno', '74215000'),
+            'telefone' => '6232345600', 'ativo' => true, 'em_uso' => true, 'endereco' => $end('Avenida T-9', '1500', 'Setor Bueno', '74215000'),
         ]);
         $engenharia = Empresa::create([
             'uau_codigo' => 2, 'cnpj' => '45723174000110', 'razao_social' => 'ABL PRIME Engenharia e Construções S.A.',
-            'telefone' => '6232345700', 'ativo' => true, 'endereco' => $end('Rua 90', '320', 'Setor Sul', '74093120'),
+            'telefone' => '6232345700', 'ativo' => true, 'em_uso' => true, 'endereco' => $end('Rua 90', '320', 'Setor Sul', '74093120'),
         ]);
 
         $obras = [];
@@ -142,7 +142,7 @@ class DemoSeeder extends Seeder
         ] as [$chave, $empresa, $codigo, $nome, $rua, $inicio, $fim]) {
             $obras[$chave] = Obra::create([
                 'empresa_id' => $empresa->id, 'uau_codigo' => $codigo, 'descricao' => $nome, 'status_uau' => 1,
-                'tipo_uau' => 'OBR', 'data_inicio' => $inicio, 'data_fim' => $fim, 'ativo' => true,
+                'tipo_uau' => 'OBR', 'data_inicio' => $inicio, 'data_fim' => $fim, 'ativo' => true, 'em_uso' => true,
                 'endereco' => new Endereco($rua, 's/n', null, 'Goiânia', 'Goiânia', 'GO', '74000000'),
             ]);
         }

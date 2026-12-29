@@ -19,7 +19,8 @@ class UauDeparaController extends Controller
 
         return view('integracoes.depara', [
             'linhas' => UauMapeamento::query()->whereIn('tipo', array_keys(TituloPagarPayload::TIPOS))->orderBy('tipo')->orderBy('chave_local')->get(),
-            'obras' => $obras,
+            // Só as em uso para incluir; os nomes valem para as linhas já gravadas.
+            'obras' => $obras->filter(fn (Obra $o) => $o->em_uso && $o->ativo),
             'nomesObras' => $obras->mapWithKeys(fn (Obra $o) => [(string) $o->id => $o->uau_codigo.' · '.$o->descricao]),
             'tipos' => TituloPagarPayload::TIPOS,
         ]);
@@ -30,7 +31,7 @@ class UauDeparaController extends Controller
         $validos = $request->validate([
             'tipo' => ['required', Rule::in(array_keys(TituloPagarPayload::TIPOS))],
             'chave_local' => ['required', 'string', function ($atributo, $valor, $falha) {
-                if ($valor !== '*' && ! Obra::query()->whereKey($valor)->exists()) {
+                if ($valor !== '*' && ! Obra::query()->emUso()->whereKey($valor)->exists()) {
                     $falha('Escolha uma obra ou "Todas as obras".');
                 }
             }],

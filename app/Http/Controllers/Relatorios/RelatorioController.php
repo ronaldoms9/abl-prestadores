@@ -131,10 +131,10 @@ class RelatorioController extends Controller
         $lista = [];
 
         if (in_array('obra', $tipos, true)) {
-            $lista['obra'] = Obra::query()->ativos()->orderBy('descricao')->get()->mapWithKeys(fn ($o) => [$o->id => ($o->codigo ? $o->codigo.' · ' : '').$o->descricao])->all();
+            $lista['obra'] = Obra::query()->disponiveis()->orderBy('descricao')->get()->mapWithKeys(fn ($o) => [$o->id => $o->uau_codigo.' · '.$o->descricao])->all();
         }
         if (in_array('empresa', $tipos, true)) {
-            $lista['empresa'] = Empresa::query()->ativos()->orderBy('razao_social')->pluck('razao_social', 'id')->all();
+            $lista['empresa'] = Empresa::query()->disponiveis()->orderBy('razao_social')->pluck('razao_social', 'id')->all();
         }
         if (in_array('equipe', $tipos, true)) {
             $lista['equipe'] = Equipe::query()->ativos()->orderBy('nome')->pluck('nome', 'id')->all();

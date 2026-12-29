@@ -8,7 +8,7 @@
             <label for="f-obra" class="small text-semibold mb-0">Obra</label>
             <select id="f-obra" class="form-select form-select-sm" style="width: auto; max-width: 14rem">
                 <option value="">Todas</option>
-                @foreach ($obras as $o)<option value="{{ $o->id }}">{{ ($o->codigo ? $o->codigo.' · ' : '').$o->descricao }}</option>@endforeach
+                @foreach ($obras as $o)<option value="{{ $o->id }}">{{ $o->uau_codigo.' · '.$o->descricao }}</option>@endforeach
             </select>
             <label for="f-equipe" class="small text-semibold mb-0">Equipe</label>
             <select id="f-equipe" class="form-select form-select-sm" style="width: auto; max-width: 14rem">
