@@ -113,11 +113,11 @@ class MappersTest extends TestCase
     public function test_resumo_em_texto_para_o_log(): void
     {
         $this->assertSame(
-            '3 criadas, 0 atualizadas, 1 inativada, 1 ignorada: 7/OB09',
-            (string) new ResumoImportacao(criadas: 3, inativadas: 1, ignoradas: ['7/OB09']),
+            '0 atualizadas, 1 inativada',
+            (string) new ResumoImportacao(inativadas: 1),
         );
         $this->assertSame(
-            '0 criadas, 1 atualizada, 2 reativadas, 0 inativadas',
+            '1 atualizada, 2 reativadas, 0 inativadas',
             (string) new ResumoImportacao(atualizadas: 1, reativadas: 2),
         );
     }

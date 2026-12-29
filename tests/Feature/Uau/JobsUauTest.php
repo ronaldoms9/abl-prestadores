@@ -29,6 +29,12 @@ class JobsUauTest extends TestCase
 {
     use RefreshDatabase, UauSimulado;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->usarEmpresasEObrasDoUau();
+    }
+
     public function test_uau_indisponivel_sobe_para_o_worker_tentar_de_novo(): void
     {
         $this->simularUau()->falharEm(OperacaoUau::EmpresasAtivas, new UauIndisponivel('UAU fora do ar.', 503));
@@ -62,7 +68,6 @@ class JobsUauTest extends TestCase
     public function test_importacao_suspensa_falha_sem_retentar(): void
     {
         $this->simularUau(['empresas-ativas.json' => []]);
-        Empresa::factory()->create(['ativo' => true]);
         $job = (new ImportarEmpresasJob())->withFakeQueueInteractions();
 
         app()->call([$job, 'handle']);
@@ -131,8 +136,8 @@ class JobsUauTest extends TestCase
 
         Conciliacao::cadeia()->dispatch();
 
-        $this->assertSame(3, Empresa::count());
-        $this->assertSame(3, Obra::count());
+        $this->assertSame(3, Empresa::whereNotNull('sincronizado_em')->count());
+        $this->assertSame(3, Obra::whereNotNull('sincronizado_em')->count());
         $this->assertNotNull($pf->fresh()->sincronizado_em);
         $this->assertNotNull($pj->fresh()->sincronizado_em);
     }
@@ -148,8 +153,8 @@ class JobsUauTest extends TestCase
         } catch (UauIndisponivel) {
         }
 
-        $this->assertSame(0, Empresa::count());
-        $this->assertSame(0, Obra::count());
+        $this->assertSame(0, Empresa::whereNotNull('sincronizado_em')->count());
+        $this->assertSame(0, Obra::whereNotNull('sincronizado_em')->count());
         $this->assertNull(PessoaFisica::sole()->sincronizado_em);
     }
 

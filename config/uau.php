@@ -51,8 +51,8 @@ return [
     'fake_fixtures' => resource_path('fixtures/uau'),
 
     // Trava da importação de empresas e obras: uma lista que desativaria mais
-    // que esta fração dos ativos (ou uma lista vazia) suspende a importação sem
-    // gravar nada. Com aval da ABL PRIME, rodar uma vez com 1.0 para liberar.
+    // que esta fração dos ativos em uso (ou uma lista vazia) suspende a importação
+    // sem gravar nada. Vale a partir de 2 inativações (E1 fatia 7h). Com aval da ABL PRIME, rodar uma vez com 1.0 para liberar.
     'limite_inativacao' => (float) env('UAU_LIMITE_INATIVACAO', 0.5),
 
     // Carga de pessoas por planilha (fatia 5b): limite de linhas por arquivo,
