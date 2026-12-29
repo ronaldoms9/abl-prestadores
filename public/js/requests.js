@@ -74,11 +74,12 @@ function unblockpage() {
 
 /**
  * Liga o select2 nos <select class="select2"> do contexto. No modal, a lista abre
- * dentro dele: fora, o Bootstrap tira o foco do campo de busca.
+ * dentro dele: fora, o Bootstrap tira o foco do campo de busca. Vai no .modal-dialog
+ * porque o .modal-content corta o que passa dele (overflow: hidden).
  */
 function iniciarSelect2(contexto = document) {
     $(contexto).find('select.select2').not('.select2-hidden-accessible').each(function () {
-        const modal = $(this).closest('.modal-content');
+        const modal = $(this).closest('.modal-dialog');
         $(this).select2({
             theme: 'bootstrap-5',
             language: 'pt-BR',
