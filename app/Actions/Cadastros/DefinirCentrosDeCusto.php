@@ -5,6 +5,7 @@ namespace App\Actions\Cadastros;
 use App\Models\Colaborador;
 use App\Models\ColaboradorObra;
 use App\Models\Obra;
+use App\Models\PessoaJuridica;
 use App\Support\Auditoria;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -17,7 +18,8 @@ use Illuminate\Validation\ValidationException;
  * - Obras de qualquer empresa, em uso e ativas, sem repetir, de 0,01% a 100% cada.
  *   A obra que o colaborador já tem vale mesmo fora de uso (E1 fatia 7h).
  * - A soma das obras vai até 100%. O que falta vira a linha "Fora do UAU", sem
- *   obra, com a descrição opcional. As linhas de cada vigência somam 100.
+ *   obra, com a empresa dona dela, obrigatória: uma PJ ativa e cadastrada no UAU
+ *   (E1 fatia 7i). As linhas de cada vigência somam 100.
  * - Vigência: as linhas que começam na data ou depois são substituídas, e as
  *   vigentes na data são encerradas nela (fim exclusivo: valem até a véspera).
  * - A data não pode ser anterior à admissão nem ao início do rateio vigente hoje.
@@ -32,18 +34,14 @@ class DefinirCentrosDeCusto
     /**
      * @param  list<array{obra_id: int|string|null, percentual: int|float|string|null}>  $partes
      */
-    public function executar(Colaborador $colaborador, array $partes, CarbonInterface $inicio, ?string $descricaoForaDoUau = null): void
+    public function executar(Colaborador $colaborador, array $partes, CarbonInterface $inicio, ?int $empresaForaDoUauId = null): void
     {
         $inicio = Carbon::parse($inicio->toDateString());
         $normalizadas = $this->validar($colaborador, $partes, $inicio);
         $resto = self::TOTAL - array_sum(array_column($normalizadas, 'bp'));
-        $descricao = $resto > 0 ? (trim((string) $descricaoForaDoUau) ?: null) : null;
+        $empresa = $resto > 0 ? $this->empresaForaDoUau($empresaForaDoUauId) : null;
 
-        if ($descricao !== null && mb_strlen($descricao) > 255) {
-            throw ValidationException::withMessages(['descricao' => 'A descrição da parte fora do UAU tem no máximo 255 caracteres.']);
-        }
-
-        DB::transaction(function () use ($colaborador, $normalizadas, $inicio, $resto, $descricao) {
+        DB::transaction(function () use ($colaborador, $normalizadas, $inicio, $resto, $empresa) {
             $dia = $inicio->toDateString();
 
             ColaboradorObra::query()->where('colaborador_id', $colaborador->id)
@@ -63,7 +61,7 @@ class DefinirCentrosDeCusto
 
             if ($resto > 0) {
                 ColaboradorObra::create([
-                    'colaborador_id' => $colaborador->id, 'obra_id' => null, 'descricao' => $descricao,
+                    'colaborador_id' => $colaborador->id, 'obra_id' => null, 'pessoa_juridica_id' => $empresa->id,
                     'percentual' => self::percentual($resto), 'inicio' => $dia, 'fim' => null,
                 ]);
             }
@@ -74,7 +72,7 @@ class DefinirCentrosDeCusto
             Auditoria::registrar('colaborador-centros-de-custo-alterados', $colaborador, array_filter([
                 'a_partir_de' => $dia,
                 'centros' => array_map(fn ($p) => ColaboradorObra::rotuloDaObra($obras->get($p['obra_id'])).': '.self::percentual($p['bp']).'%', $normalizadas),
-                'fora_do_uau' => $resto > 0 ? self::percentual($resto).'%'.($descricao ? ' ('.$descricao.')' : '') : null,
+                'fora_do_uau' => $resto > 0 ? self::percentual($resto).'% ('.$empresa->razao_social.')' : null,
             ]));
         });
     }
@@ -117,6 +115,29 @@ class DefinirCentrosDeCusto
     public static function percentual(int $bp): string
     {
         return number_format($bp / 100, 2, '.', '');
+    }
+
+    private function empresaForaDoUau(?int $id): PessoaJuridica
+    {
+        $erro = fn (string $m) => ValidationException::withMessages(['empresa_fora_uau_id' => $m]);
+
+        if ($id === null) {
+            throw $erro('Escolha a empresa da parte fora do UAU.');
+        }
+
+        $empresa = PessoaJuridica::find($id);
+
+        if ($empresa === null) {
+            throw $erro('Empresa da parte fora do UAU não encontrada.');
+        }
+        if (! $empresa->ativo) {
+            throw $erro('A empresa '.$empresa->razao_social.' está inativa e não pode entrar num rateio novo.');
+        }
+        if ($empresa->uau_codigo === null) {
+            throw $erro('A empresa '.$empresa->razao_social.' ainda não está cadastrada no UAU.');
+        }
+
+        return $empresa;
     }
 
     /** @return list<array{obra_id: int, bp: int}> */

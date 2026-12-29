@@ -7,6 +7,7 @@ use App\Models\Colaborador;
 use App\Models\ColaboradorObra;
 use App\Models\Empresa;
 use App\Models\Obra;
+use App\Models\PessoaJuridica;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -32,20 +33,20 @@ class CentrosDeCustoTest extends TestCase
         return $this->usuarioCom('colaborador-list', 'colaborador-edit');
     }
 
-    private function enviar(array $obras, string $inicio = '2027-03-15', ?string $descricao = null)
+    private function enviar(array $obras, string $inicio = '2027-03-15', ?PessoaJuridica $empresa = null)
     {
         return $this->actingAs($this->rh())->postJson(route('colaborador.centros-de-custo.store', $this->colaborador->id), array_filter([
             'inicio' => $inicio,
             'obras' => array_map(fn ($o) => ['obra_id' => $o[0]->id, 'percentual' => $o[1]], $obras),
-            'descricao' => $descricao,
+            'empresa_fora_uau_id' => $empresa?->id,
         ], fn ($v) => $v !== null));
     }
 
-    /** @return array<int, array{0: ?int, 1: string, 2: ?string}> */
+    /** @return array<int, array{0: ?int, 1: string, 2: ?int}> */
     private function vigentes(): array
     {
         return $this->colaborador->centrosDeCusto()->vigentesEm(now())->orderBy('id')->get()
-            ->map(fn (ColaboradorObra $l) => [$l->obra_id, $l->percentual, $l->descricao])->all();
+            ->map(fn (ColaboradorObra $l) => [$l->obra_id, $l->percentual, $l->pessoa_juridica_id])->all();
     }
 
     public function test_obras_de_empresas_diferentes_somando_100(): void
@@ -61,18 +62,78 @@ class CentrosDeCustoTest extends TestCase
         $this->assertTrue(Activity::where('event', 'colaborador-centros-de-custo-alterados')->exists());
     }
 
-    public function test_soma_menor_que_100_cria_a_parte_fora_do_uau_com_descricao(): void
+    public function test_soma_menor_que_100_cria_a_parte_fora_do_uau_com_a_empresa(): void
     {
         $aurora = Obra::factory()->create();
         $boreal = Obra::factory()->create();
+        $spe = PessoaJuridica::factory()->create(['razao_social' => 'SPE Jardins Ltda']);
 
-        $this->enviar([[$aurora, '50'], [$boreal, '30,5']], descricao: 'Obra Jardins, SPE X')->assertOk();
+        $this->enviar([[$aurora, '50'], [$boreal, '30,5']], empresa: $spe)->assertOk();
 
         $this->assertSame([
             [$aurora->id, '50.00', null],
             [$boreal->id, '30.50', null],
-            [null, '19.50', 'Obra Jardins, SPE X'],
+            [null, '19.50', $spe->id],
         ], $this->vigentes());
+
+        $auditoria = Activity::where('event', 'colaborador-centros-de-custo-alterados')->sole();
+        $this->assertStringContainsString('19.50% (SPE Jardins Ltda)', json_encode($auditoria->properties, JSON_UNESCAPED_UNICODE));
+    }
+
+    public function test_empresa_fora_do_uau_e_obrigatoria_ativa_e_cadastrada_no_uau(): void
+    {
+        $obra = Obra::factory()->create();
+        $recusa = fn (?PessoaJuridica $pj, string $trecho) => $this->enviar([[$obra, '70']], empresa: $pj)
+            ->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, $trecho));
+
+        $recusa(null, 'Escolha a empresa');
+        $recusa(PessoaJuridica::factory()->inativo()->create(), 'inativa');
+        $recusa(PessoaJuridica::factory()->semCodigoUau()->create(), 'não está cadastrada no UAU');
+        $excluida = PessoaJuridica::factory()->create();
+        $excluida->delete();
+        $recusa($excluida, 'não encontrada');
+
+        $this->assertSame(0, ColaboradorObra::count());
+    }
+
+    public function test_com_100_por_cento_a_empresa_enviada_e_ignorada(): void
+    {
+        $obra = Obra::factory()->create();
+
+        $this->enviar([[$obra, '100']], empresa: PessoaJuridica::factory()->create())->assertOk();
+
+        $this->assertSame([[$obra->id, '100.00', null]], $this->vigentes());
+    }
+
+    public function test_detalhe_e_historico_mostram_a_empresa_mesmo_inativa_mas_pedem_outra_no_rateio_novo(): void
+    {
+        $obra = Obra::factory()->create();
+        $antiga = PessoaJuridica::factory()->create(['razao_social' => 'SPE Antiga Ltda']);
+        $atual = PessoaJuridica::factory()->create(['razao_social' => 'SPE Atual Ltda']);
+        $this->enviar([[$obra, '70']], '2027-03-01', $antiga)->assertOk();
+        $this->enviar([[$obra, '60']], '2027-03-10', $atual)->assertOk();
+        $abrir = fn () => $this->actingAs($this->rh())->get(route('colaborador.show', $this->colaborador->id))->assertOk()
+            ->assertSee('Fora do UAU (SPE Atual Ltda)')->assertSee('Fora do UAU (SPE Antiga Ltda): 30,00%');
+
+        $abrir()->assertSee('name="empresa_fora_uau_id" value="'.$atual->id.'"', false);
+
+        $atual->update(['ativo' => false]);
+        $abrir()->assertSee('name="empresa_fora_uau_id" value=""', false);
+    }
+
+    public function test_rateio_antigo_continua_com_a_descricao_e_exige_a_empresa_na_proxima_alteracao(): void
+    {
+        $obra = Obra::factory()->create();
+        foreach ([[$obra->id, 80, null], [null, 20, 'Obra Jardins, SPE X']] as [$obraId, $percentual, $descricao]) {
+            ColaboradorObra::create(['colaborador_id' => $this->colaborador->id, 'obra_id' => $obraId, 'percentual' => $percentual, 'descricao' => $descricao, 'inicio' => '2027-03-01']);
+        }
+
+        $this->actingAs($this->rh())->get(route('colaborador.show', $this->colaborador->id))->assertOk()
+            ->assertSee('Fora do UAU (Obra Jardins, SPE X)')->assertSee('Informado antes: Obra Jardins, SPE X.');
+
+        $this->enviar([[$obra, '80']])->assertStatus(422);
+        $this->enviar([[$obra, '80']], empresa: PessoaJuridica::factory()->create())->assertOk();
+        $this->assertSame('Obra Jardins, SPE X', ColaboradorObra::whereDate('inicio', '2027-03-01')->whereNull('obra_id')->sole()->descricao);
     }
 
     public function test_obra_principal_e_a_de_maior_percentual_entre_as_obras_mesmo_com_fora_do_uau_maior(): void
@@ -80,10 +141,11 @@ class CentrosDeCustoTest extends TestCase
         $aurora = Obra::factory()->create();
         $boreal = Obra::factory()->create();
 
-        $this->enviar([[$aurora, '20'], [$boreal, '10']])->assertOk();
+        $empresa = PessoaJuridica::factory()->create();
+        $this->enviar([[$aurora, '20'], [$boreal, '10']], empresa: $empresa)->assertOk();
         $this->assertSame($aurora->id, $this->colaborador->fresh()->obra_id);
 
-        $this->enviar([[$aurora, '25'], [$boreal, '25']])->assertOk();
+        $this->enviar([[$aurora, '25'], [$boreal, '25']], empresa: $empresa)->assertOk();
         $this->assertSame($aurora->id, $this->colaborador->fresh()->obra_id, 'Empate: a primeira informada.');
     }
 
@@ -158,10 +220,11 @@ class CentrosDeCustoTest extends TestCase
     public function test_obra_que_fica_inativa_continua_no_rateio_vigente_com_aviso(): void
     {
         $aurora = Obra::factory()->create(['descricao' => 'Residencial Aurora']);
-        $this->enviar([[$aurora, '70']])->assertOk();
+        $empresa = PessoaJuridica::factory()->create();
+        $this->enviar([[$aurora, '70']], empresa: $empresa)->assertOk();
         $aurora->update(['ativo' => false]);
 
-        $this->assertSame([[$aurora->id, '70.00', null], [null, '30.00', null]], $this->vigentes());
+        $this->assertSame([[$aurora->id, '70.00', null], [null, '30.00', $empresa->id]], $this->vigentes());
 
         $this->actingAs($this->rh())->get(route('colaborador.show', $this->colaborador->id))
             ->assertOk()->assertSee('Residencial Aurora')->assertSee('obra inativa')->assertSee('Fora do UAU');
@@ -194,7 +257,7 @@ class CentrosDeCustoTest extends TestCase
     public function test_lista_mostra_a_obra_principal_e_quantas_obras_a_mais(): void
     {
         $aurora = Obra::factory()->create(['descricao' => 'Aurora']);
-        $this->enviar([[$aurora, '50'], [Obra::factory()->create(), '30'], [Obra::factory()->create(), '10']])->assertOk();
+        $this->enviar([[$aurora, '50'], [Obra::factory()->create(), '30'], [Obra::factory()->create(), '10']], empresa: PessoaJuridica::factory()->create())->assertOk();
 
         $linha = $this->actingAs($this->rh())
             ->getJson(route('colaborador.index'), ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->json('data.0');

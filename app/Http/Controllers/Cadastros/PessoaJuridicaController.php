@@ -107,6 +107,8 @@ class PessoaJuridicaController extends Controller
 
         $pessoas = PessoaJuridica::query()
             ->ativos()
+            // Empresa da parte fora do UAU no rateio: só as que estão no UAU (D7i.2).
+            ->when($request->boolean('no_uau'), fn ($query) => $query->paraRateioForaDoUau())
             ->when($q !== '', fn ($query) => $query->where(function ($w) use ($escapado, $digitos, $q) {
                 $w->whereRaw("razao_social like ? escape '!'", [$escapado])->orWhereRaw("nome_fantasia like ? escape '!'", [$escapado]);
                 if ($digitos !== null && strlen($digitos) >= 3 && preg_match('#^[\d.\-/\s]+$#', $q)) {

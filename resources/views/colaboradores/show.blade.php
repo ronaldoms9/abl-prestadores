@@ -203,8 +203,47 @@
                     document.getElementById('soma-rateio').textContent = fmt(soma);
                     document.getElementById('soma-rateio').classList.toggle('text-danger', soma > 100);
                     document.getElementById('resto-rateio').textContent = fmt(Math.max(0, 100 - soma));
-                    document.getElementById('campo-descricao-fora').classList.toggle('invisible', soma >= 100);
+                    document.getElementById('campo-empresa-fora').classList.toggle('invisible', soma >= 100);
+                    document.getElementById('ajuda-empresa-fora').classList.toggle('d-none', soma >= 100);
                 };
+
+                // Empresa da parte fora do UAU: só por escolha na lista; escolhida, fica só para leitura.
+                const empresaId = document.getElementById('empresa-fora-id');
+                const empresaBusca = document.getElementById('empresa-fora-busca');
+                const empresaOpcoes = document.getElementById('empresa-fora-opcoes');
+                const empresaTrocar = document.getElementById('empresa-fora-trocar');
+                const definirEmpresa = (id, texto) => {
+                    empresaId.value = id;
+                    empresaBusca.value = texto;
+                    empresaBusca.readOnly = id !== '';
+                    empresaTrocar.classList.toggle('d-none', id === '');
+                    empresaOpcoes.replaceChildren();
+                };
+                let espera;
+                empresaBusca.addEventListener('input', () => {
+                    clearTimeout(espera);
+                    const q = empresaBusca.value.trim();
+                    if (q.length < 3) { empresaOpcoes.replaceChildren(); return; }
+                    espera = setTimeout(() => {
+                        axios.get(@json(route('pessoa-juridica.buscar')), { params: { q, no_uau: 1 } }).then(({ data }) => {
+                            if (empresaId.value || empresaBusca.value.trim() !== q) return;
+                            if (!data.length) {
+                                const vazio = document.createElement('span');
+                                vazio.className = 'list-group-item text-muted small';
+                                vazio.textContent = 'Nenhuma empresa encontrada.';
+                                empresaOpcoes.replaceChildren(vazio);
+                                return;
+                            }
+                            empresaOpcoes.replaceChildren(...data.map((i) => {
+                                const b = document.createElement('button');
+                                b.type = 'button'; b.className = 'list-group-item list-group-item-action'; b.textContent = i.texto;
+                                b.addEventListener('click', () => definirEmpresa(String(i.id), i.texto));
+                                return b;
+                            }));
+                        }).catch(falha);
+                    }, 300);
+                });
+                empresaTrocar.addEventListener('click', () => { definirEmpresa('', ''); empresaBusca.focus(); });
                 const novaLinha = (dados = {}) => {
                     const linha = modelo.content.firstElementChild.cloneNode(true);
                     if (dados.obra_id) linha.querySelector('[data-campo="obra_id"]').value = dados.obra_id;

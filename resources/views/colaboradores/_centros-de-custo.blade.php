@@ -43,6 +43,12 @@
 @endif
 
 @permission('colaborador-edit')
+    @php
+        $linhaFora = $centrosVigentes->firstWhere('obra_id', null);
+        // PJ que ficou inativa ou sem código do UAU não entra em rateio novo: a tela pede outra (D7i.8).
+        $empresaFora = $linhaFora?->pessoaJuridica;
+        $empresaFora = $empresaFora?->ativo && $empresaFora->uau_codigo && ! $empresaFora->trashed() ? $empresaFora : null;
+    @endphp
     <button type="button" class="btn btn-outline-primary btn-sm mb-2" id="abrir-rateio">Alterar rateio</button>
     <form id="form-rateio" class="border rounded p-2 mb-3 d-none" action="{{ route('colaborador.centros-de-custo.store', $colaborador->id) }}">
         <div id="linhas-rateio"></div>
@@ -52,16 +58,29 @@
             <span>Fora do UAU: <strong id="resto-rateio">100,00%</strong></span>
         </div>
         <div class="row g-2 mt-1 align-items-end">
-            <div class="col-sm-7" id="campo-descricao-fora">
-                <label for="rateio-descricao" class="small text-semibold">De onde vem a parte fora do UAU (opcional)</label>
-                <input id="rateio-descricao" type="text" name="descricao" maxlength="255" class="form-control form-control-sm"
-                       value="{{ $centrosVigentes->firstWhere('obra_id', null)?->descricao }}">
+            <div class="col-sm-7 position-relative" id="campo-empresa-fora">
+                <label for="empresa-fora-busca" class="small text-semibold">Empresa da parte fora do UAU</label>
+                <input type="hidden" id="empresa-fora-id" name="empresa_fora_uau_id" value="{{ $empresaFora?->id }}">
+                <div class="input-group input-group-sm">
+                    <input id="empresa-fora-busca" type="text" class="form-control" autocomplete="off" aria-required="true"
+                           placeholder="Razão social, nome fantasia ou CNPJ" @readonly($empresaFora)
+                           value="{{ $empresaFora ? $empresaFora->razao_social.' · '.$empresaFora->cnpj_formatado : '' }}">
+                    <button type="button" id="empresa-fora-trocar" @class(['btn', 'btn-outline-secondary', 'd-none' => ! $empresaFora])>Trocar</button>
+                </div>
+                <div id="empresa-fora-opcoes" class="list-group position-absolute shadow" style="z-index: 5; max-width: 95%"></div>
             </div>
             <div class="col-sm-3">
                 <label for="rateio-inicio" class="small text-semibold">A partir de</label>
                 <input id="rateio-inicio" type="date" name="inicio" required class="form-control form-control-sm" value="{{ now()->toDateString() }}">
             </div>
             <div class="col-sm-2"><button type="submit" class="btn btn-primary btn-sm w-100">Salvar</button></div>
+        </div>
+        <div class="text-muted small mt-1" id="ajuda-empresa-fora">
+            @if ($linhaFora?->descricao && ! $linhaFora->pessoaJuridica)
+                Informado antes: {{ $linhaFora->descricao }}.
+            @endif
+            Só aparecem empresas ativas e cadastradas no UAU. Se faltar alguma, traga-a do UAU pela tela
+            @permission('pessoa-list')<a href="{{ route('pessoa.index', ['tipo' => 'pj']) }}" target="_blank" rel="noopener">Pessoas</a>@else Pessoas @endpermission.
         </div>
     </form>
     <template id="modelo-linha-rateio">

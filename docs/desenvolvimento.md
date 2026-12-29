@@ -156,7 +156,8 @@ Código em `app/Integrations/Uau/`. Tudo passa pela interface `UauGateway`.
 - **Cargos e centros de custo** (fatia 7d). Cargos: cadastro simples (`cargo-*`); a remuneração é
   da E2. Centros de custo do colaborador em `colaborador_obras`, com vigência (`TemVigencia`):
   obras de qualquer empresa, a soma das obras vai até 100% e o que falta é a linha sem obra
-  ("Fora do UAU", com `descricao`). As linhas de cada vigência somam 100. Uma regra só:
+  ("Fora do UAU"). Essa linha exige a empresa, em `pessoa_juridica_id`: PJ ativa e com
+  `uau_codigo` (fatia 7i); a `descricao` ficou só nos rateios anteriores. As linhas de cada vigência somam 100. Uma regra só:
   `DefinirCentrosDeCusto`. A `obra_id` do colaborador é a obra principal (maior percentual
   vigente hoje); rateio com data futura troca a principal no dia, pelo
   `colaboradores:atualizar-obra-principal` (00:10). O `deploy.sh` roda o `AcessosSeeder`, que

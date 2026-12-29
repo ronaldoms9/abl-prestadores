@@ -92,6 +92,7 @@ class ColaboradorController extends Controller
                 'pessoaFisica', 'pessoaJuridica', 'cargo', 'empresa', 'obra.empresa',
                 'centrosDeCusto' => fn ($q) => $q->orderByDesc('inicio')->orderByRaw('obra_id is null')->orderByDesc('percentual')->orderBy('id'),
                 'centrosDeCusto.obra.empresa',
+                'centrosDeCusto.pessoaJuridica',
                 'vinculosEquipe' => fn ($q) => $q->orderByRaw('fim is not null')->orderByDesc('inicio'),
                 'vinculosEquipe.equipe',
                 // Quem não vê remuneração também não vê, no histórico, que ela foi definida.
@@ -182,11 +183,12 @@ class ColaboradorController extends Controller
             'obras' => ['required', 'array', 'max:50'],
             'obras.*.obra_id' => ['nullable'],
             'obras.*.percentual' => ['nullable'],
-            'descricao' => ['nullable', 'string', 'max:255'],
-        ], ['inicio' => 'a partir de', 'obras' => 'obras', 'descricao' => 'descrição da parte fora do UAU']);
+            'empresa_fora_uau_id' => ['nullable', 'integer'],
+        ], ['inicio' => 'a partir de', 'obras' => 'obras', 'empresa_fora_uau_id' => 'empresa da parte fora do UAU']);
 
         try {
-            $definir->executar($colaborador, array_values($validos['obras']), Carbon::parse($validos['inicio']), $validos['descricao'] ?? null);
+            $empresaId = isset($validos['empresa_fora_uau_id']) ? (int) $validos['empresa_fora_uau_id'] : null;
+            $definir->executar($colaborador, array_values($validos['obras']), Carbon::parse($validos['inicio']), $empresaId);
         } catch (ValidationException $e) {
             return response()->json(['success' => false, 'message' => implode(' ', $e->validator->errors()->all()), 'data' => null], 422);
         }
