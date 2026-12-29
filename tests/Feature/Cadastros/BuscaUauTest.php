@@ -63,7 +63,7 @@ class BuscaUauTest extends TestCase
         $this->assertNotNull($pessoa->uau_codigo);
         $resultado->assertJson(['situacao' => 'encontrada', 'url' => route('pessoa-fisica.form', $pessoa->id), 'modal' => true]);
         $this->assertStringContainsString('Encontrada no UAU', $resultado->json('mensagem'));
-        $this->assertSame(1, IntegracaoLog::count(), 'a consulta deixa a linha em integracao_logs');
+        $this->assertSame(1, IntegracaoLog::where('operacao', 'pessoa-por-documento')->count(), 'a consulta deixa a linha em integracao_logs');
     }
 
     public function test_pj_encontrada_no_uau_e_importada(): void

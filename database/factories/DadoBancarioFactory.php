@@ -20,8 +20,6 @@ class DadoBancarioFactory extends Factory
             'agencia' => '1234',
             'conta' => '56789-0',
             'tipo' => TipoContaBancaria::Corrente,
-            'tipo_chave_pix' => null,
-            'chave_pix' => null,
             'principal' => false,
         ];
     }

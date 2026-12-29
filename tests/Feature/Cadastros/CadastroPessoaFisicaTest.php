@@ -86,45 +86,57 @@ class CadastroPessoaFisicaTest extends TestCase
 
     public function test_dados_bancarios_uma_principal_e_remocao(): void
     {
-        $this->criar(['bancos' => [
-            ['banco' => '001 - BB', 'agencia' => '1', 'conta' => '2', 'tipo' => 'corrente', 'tipo_chave_pix' => 'cpf', 'chave_pix' => '529.982.247-25'],
-            ['banco' => '104 - CEF', 'agencia' => '3', 'conta' => '4', 'tipo' => 'poupanca'],
-        ], 'principal' => 1])->assertOk();
+        $this->criar([
+            'bancos' => [
+                ['banco' => '001 - Banco do Brasil', 'agencia' => '1', 'conta' => '2', 'tipo' => 'corrente'],
+                ['banco' => '104 - Caixa Econômica Federal', 'agencia' => '3', 'conta' => '4', 'tipo' => 'poupanca'],
+            ],
+            'principal' => 1,
+            'chaves_pix' => [
+                ['tipo' => 'cpf', 'chave' => '529.982.247-25', 'ativo' => true],
+            ],
+        ])->assertOk();
 
         $pf = PessoaFisica::firstOrFail();
         $this->assertSame(2, $pf->dadosBancarios()->count());
-        $this->assertSame('104 - CEF', $pf->dadosBancarios()->where('principal', true)->value('banco'));
+        $this->assertSame('104 - Caixa Econômica Federal', $pf->dadosBancarios()->where('principal', true)->value('banco'));
+        $this->assertSame(1, $pf->chavesPix()->count());
 
-        $primeira = $pf->dadosBancarios()->where('banco', '001 - BB')->first();
+        $primeira = $pf->dadosBancarios()->where('banco', '001 - Banco do Brasil')->first();
         $this->actingAs($this->usuarioCom('pessoa-edit'))
             ->postJson(route('pessoa-fisica.store', $pf->id), $this->dados(['bancos' => [
-                ['id' => $primeira->id, 'banco' => '001 - BB', 'agencia' => '1', 'conta' => '2', 'tipo' => 'corrente'],
+                ['id' => $primeira->id, 'banco' => '001 - Banco do Brasil', 'agencia' => '1', 'conta' => '2', 'tipo' => 'corrente'],
             ]]))->assertOk();
 
         $this->assertSame(1, $pf->dadosBancarios()->count());
         $this->assertTrue((bool) $pf->dadosBancarios()->first()->principal);
-        $this->assertNull($pf->dadosBancarios()->first()->chave_pix);
+        $this->assertSame(0, $pf->chavesPix()->count());
         $this->assertTrue(Activity::where('event', 'pessoa-dados-bancarios-alterados')->exists());
+        $this->assertTrue(Activity::where('event', 'pessoa-chaves-pix-alteradas')->exists());
     }
 
     public function test_chave_pix_e_validada_pelo_tipo(): void
     {
-        $this->criar(['bancos' => [
-            ['banco' => 'X', 'agencia' => '1', 'conta' => '2', 'tipo' => 'corrente', 'tipo_chave_pix' => 'email', 'chave_pix' => 'nao-e-email'],
+        $this->criar(['chaves_pix' => [
+            ['tipo' => 'email', 'chave' => 'nao-e-email'],
         ]])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'chave PIX'));
 
-        $this->criar(['bancos' => [
-            ['banco' => 'X', 'agencia' => '1', 'conta' => '2', 'tipo' => 'corrente', 'tipo_chave_pix' => 'telefone', 'chave_pix' => '(62) 99999-1234'],
+        $this->criar(['chaves_pix' => [
+            ['tipo' => 'telefone', 'chave' => '(62) 99999-1234'],
         ]])->assertOk();
     }
 
     public function test_auditoria_de_dados_bancarios_nao_guarda_conta_nem_chave(): void
     {
-        $this->criar(['bancos' => [['banco' => 'X', 'agencia' => '1234', 'conta' => '98765-0', 'tipo' => 'corrente', 'tipo_chave_pix' => 'cpf', 'chave_pix' => '52998224725']]]);
+        $this->criar([
+            'bancos' => [['banco' => '001 - Banco do Brasil', 'agencia' => '1234', 'conta' => '98765-0', 'tipo' => 'corrente']],
+            'chaves_pix' => [['tipo' => 'cpf', 'chave' => '52998224725']],
+        ])->assertOk();
 
-        $json = Activity::where('event', 'pessoa-dados-bancarios-alterados')->firstOrFail()->properties->toJson();
-        $this->assertStringNotContainsString('98765', $json);
-        $this->assertStringNotContainsString('52998224725', $json);
+        $jsonBancos = Activity::where('event', 'pessoa-dados-bancarios-alterados')->firstOrFail()->properties->toJson();
+        $jsonPix = Activity::where('event', 'pessoa-chaves-pix-alteradas')->firstOrFail()->properties->toJson();
+        $this->assertStringNotContainsString('98765', $jsonBancos);
+        $this->assertStringNotContainsString('52998224725', $jsonPix);
     }
 
     public function test_detalhe_mostra_bancos_e_historico(): void

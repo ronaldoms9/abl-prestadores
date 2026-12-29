@@ -24,7 +24,7 @@ class PessoaJuridicaController extends Controller
     public function form(Request $request, $id = 0)
     {
         $this->autorizarEscrita((bool) $id);
-        $pessoa = $id ? PessoaJuridica::with(['dadosBancarios', 'responsavelAtual.pessoaFisica'])->findOrFail($id) : new PessoaJuridica;
+        $pessoa = $id ? PessoaJuridica::with(['dadosBancarios', 'chavesPix', 'responsavelAtual.pessoaFisica'])->findOrFail($id) : new PessoaJuridica;
 
         // Vindo da busca no UAU (E2 fatia 4a, D4a.5): CNPJ já preenchido e o motivo do aviso.
         $cnpj = Documento::digitos((string) $request->query('documento'));
@@ -54,7 +54,7 @@ class PessoaJuridicaController extends Controller
             'telefone' => ['nullable', 'regex:/^[\d\s().+-]{8,20}$/'],
             'responsavel_id' => ['required', Rule::exists('pessoas_fisicas', 'id')->whereNull('deleted_at')],
             'ativo' => ['nullable', 'boolean'],
-        ] + RegrasCadastro::endereco() + RegrasCadastro::dadosBancarios(), [
+        ] + RegrasCadastro::endereco() + RegrasCadastro::dadosBancarios() + RegrasCadastro::chavesPix(), [
             'cnpj' => 'CNPJ',
             'razao_social' => 'razão social',
             'nome_fantasia' => 'nome fantasia',
@@ -66,7 +66,7 @@ class PessoaJuridicaController extends Controller
             'responsavel_id' => 'pessoa física responsável',
         ]);
 
-        $erros = RegrasCadastro::errosChavePix($validos['bancos'] ?? []);
+        $erros = RegrasCadastro::errosChavePix($validos['chaves_pix'] ?? []);
         abort_if($erros !== [], response()->json(['success' => false, 'message' => implode(' ', $erros), 'data' => null], 422));
 
         $salvar->executar($pessoa, $validos);
@@ -135,7 +135,7 @@ class PessoaJuridicaController extends Controller
         return view('cadastros.pessoas-juridicas.show', [
             'pessoa' => PessoaJuridica::query()
                 ->when($usuario->can('documento-list'), fn ($q) => $q->with(['documentos' => fn ($d) => $d->orderByRaw('validade is null')->orderBy('validade'), 'documentos.tipoDocumento']))
-                ->with(['pessoasFisicasSugeridas', 'responsavelAtual.pessoaFisica', 'dadosBancarios', 'activities' => fn ($q) => $q->latest('id')->limit(15), 'activities.causer'])
+                ->with(['pessoasFisicasSugeridas', 'responsavelAtual.pessoaFisica', 'dadosBancarios', 'chavesPix', 'activities' => fn ($q) => $q->latest('id')->limit(15), 'activities.causer'])
                 ->findOrFail($id),
             'tiposDocumento' => $usuario->can('documento-edit') ? DocumentoTipo::paraDono('pessoa-juridica')->orderBy('nome')->get() : null,
         ]);

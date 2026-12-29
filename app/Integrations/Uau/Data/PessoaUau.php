@@ -10,7 +10,7 @@ use InvalidArgumentException;
  * Pessoa de Pessoas/ConsultarDadosPessoaPorCpfCnpjEStatus.
  *
  * Só os campos que o sistema usa. Senha e login do portal do UAU
- * (senhaUauWeb, loguinUauWeb) e dados bancários nunca entram aqui.
+ * (senhaUauWeb, loguinUauWeb) nunca entram aqui.
  */
 final readonly class PessoaUau
 {
@@ -19,6 +19,7 @@ final readonly class PessoaUau
     /**
      * @param  list<EnderecoUau>  $enderecos
      * @param  list<TelefoneUau>  $telefones
+     * @param  list<ContaBancariaUau>  $dadosBancarios
      */
     public function __construct(
         public int $codigo,
@@ -34,6 +35,7 @@ final readonly class PessoaUau
         public ?CarbonImmutable $alteradaEm = null,
         public array $enderecos = [],
         public array $telefones = [],
+        public array $dadosBancarios = [],
     ) {
     }
 
@@ -61,6 +63,7 @@ final readonly class PessoaUau
             alteradaEm: self::data($uau, 'dataDeAlteracao'),
             enderecos: array_map(EnderecoUau::fromArray(...), self::lista($uau, 'enderecos')),
             telefones: array_map(TelefoneUau::fromArray(...), self::lista($uau, 'telefones')),
+            dadosBancarios: array_values(array_filter(array_map(ContaBancariaUau::fromArray(...), self::lista($uau, 'dadosBancarios')))),
         );
     }
 

@@ -19,7 +19,7 @@ class PessoaFisicaController extends Controller
 
     public function form(Request $request, $id = 0)
     {
-        $pessoa = $id ? PessoaFisica::with('dadosBancarios')->findOrFail($id) : new PessoaFisica;
+        $pessoa = $id ? PessoaFisica::with(['dadosBancarios', 'chavesPix'])->findOrFail($id) : new PessoaFisica;
         $this->autorizarEscrita((bool) $id);
 
         // Vindo da busca no UAU (E2 fatia 4a, D4a.5): CPF já preenchido e o motivo do aviso.
@@ -46,7 +46,7 @@ class PessoaFisicaController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'telefone' => ['nullable', 'regex:/^[\d\s().+-]{8,20}$/'],
             'ativo' => ['nullable', 'boolean'],
-        ] + RegrasCadastro::endereco() + RegrasCadastro::dadosBancarios(), [
+        ] + RegrasCadastro::endereco() + RegrasCadastro::dadosBancarios() + RegrasCadastro::chavesPix(), [
             'cpf' => 'CPF',
             'nome' => 'nome',
             'nascimento' => 'nascimento',
@@ -54,7 +54,7 @@ class PessoaFisicaController extends Controller
             'telefone' => 'telefone',
         ]);
 
-        $erros = RegrasCadastro::errosChavePix($validos['bancos'] ?? []);
+        $erros = RegrasCadastro::errosChavePix($validos['chaves_pix'] ?? []);
         abort_if($erros !== [], response()->json(['success' => false, 'message' => implode(' ', $erros), 'data' => null], 422));
 
         $salvar->executar($pessoa, $validos);
@@ -98,7 +98,7 @@ class PessoaFisicaController extends Controller
         return view('cadastros.pessoas-fisicas.show', [
             'pessoa' => PessoaFisica::query()
                 ->when($usuario->can('documento-list'), fn ($q) => $q->with(['documentos' => fn ($d) => $d->orderByRaw('validade is null')->orderBy('validade'), 'documentos.tipoDocumento']))
-                ->with(['pessoasJuridicasSugeridas', 'responsabilidades' => fn ($q) => $q->vigentes(), 'responsabilidades.pessoaJuridica', 'dadosBancarios', 'activities' => fn ($q) => $q->latest('id')->limit(15), 'activities.causer'])
+                ->with(['pessoasJuridicasSugeridas', 'responsabilidades' => fn ($q) => $q->vigentes(), 'responsabilidades.pessoaJuridica', 'dadosBancarios', 'chavesPix', 'activities' => fn ($q) => $q->latest('id')->limit(15), 'activities.causer'])
                 ->findOrFail($id),
             'tiposDocumento' => $usuario->can('documento-edit') ? DocumentoTipo::paraDono('pessoa-fisica')->orderBy('nome')->get() : null,
         ]);

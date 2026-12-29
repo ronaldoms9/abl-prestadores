@@ -28,10 +28,11 @@
   "cei": null,
   "dadosBancarios": [
     {
-      "banco": "001",
+      "banco": 1,
       "agencia": "1234",
       "conta": "56789-0",
-      "tipoConta": 1
+      "tipo": 0,
+      "padrao": true
     }
   ],
   "enderecos": [

@@ -2,6 +2,9 @@
 
 namespace App\Integrations\Uau;
 
+use App\Enums\TipoChavePix;
+use App\Enums\TipoContaBancaria;
+use App\Integrations\Uau\Data\ChavePixUau;
 use App\Integrations\Uau\Data\EmpresaUau;
 use App\Integrations\Uau\Data\ObraUau;
 use App\Integrations\Uau\Data\CadastroUau;
@@ -68,6 +71,31 @@ interface UauGateway
 
     /** Versão do web service do UAU; usada pelo uau:ping para validar as credenciais. */
     public function versao(): string;
+
+    /**
+     * Chaves PIX cadastradas para o CPF/CNPJ no UAU (GET ChavePix/Pessoas/Consultar/{cpfCnpj}).
+     *
+     * @return list<ChavePixUau>
+     */
+    public function chavesPixPorDocumento(string $documento): array;
+
+    /** Inclui ou atualiza uma conta bancária da pessoa no UAU (Pessoas/GravarContaBancaria). */
+    public function gravarContaBancaria(int $codigoPessoa, int $banco, string $agencia, string $conta, TipoContaBancaria $tipo, bool $padrao): void;
+
+    /** Define a conta padrão da pessoa no UAU (Pessoas/AlterarContaPadrao). */
+    public function alterarContaPadrao(int $codigoPessoa, int $banco, string $agencia, string $conta): void;
+
+    /** Exclui uma conta bancária da pessoa no UAU (Pessoas/ExcluirBancoEContaPorChave). */
+    public function excluirContaBancaria(int $codigoPessoa, int $banco, string $agencia, string $conta): void;
+
+    /** Cadastra uma chave PIX para a pessoa no UAU (ChavePix/Pessoas/Cadastrar). */
+    public function cadastrarChavePix(string $documento, string $chave, TipoChavePix $tipo, bool $padrao, bool $ativo = true): void;
+
+    /** Atualiza uma chave PIX da pessoa no UAU (ChavePix/Pessoas/Atualizar). */
+    public function atualizarChavePix(string $documento, string $chave, TipoChavePix $tipo, bool $padrao, bool $ativo = true): void;
+
+    /** Exclui uma chave PIX da pessoa no UAU (ChavePix/Pessoas/Deletar). */
+    public function excluirChavePix(string $documento, string $chave, TipoChavePix $tipo): void;
 
     /**
      * Cópia do cliente cujas chamadas ficam ligadas à entidade, à chave de
