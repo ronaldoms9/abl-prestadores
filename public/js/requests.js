@@ -63,20 +63,60 @@ function unblockpage() {
 
 
 
+/**
+ * Liga o select2 nos <select class="select2"> do contexto. No modal, a lista abre
+ * dentro dele: fora, o Bootstrap tira o foco do campo de busca.
+ */
+function iniciarSelect2(contexto = document) {
+    $(contexto).find('select.select2').not('.select2-hidden-accessible').each(function () {
+        const modal = $(this).closest('.modal-content');
+        $(this).select2({
+            theme: 'bootstrap-5',
+            language: 'pt-BR',
+            width: '100%',
+            dropdownParent: modal.length ? modal : $(document.body),
+        });
+        // Esc com a lista aberta fecha só a lista, não o modal. Sem seletor no .on(): a lista
+        // já saiu da página quando o evento chega aqui, e o jQuery não a reconheceria.
+        modal.off('keydown.select2-esc').on('keydown.select2-esc', (e) => {
+            if (e.key === 'Escape' && e.target.classList.contains('select2-search__field')) e.stopPropagation();
+        });
+    });
+}
+
+$(() => iniciarSelect2());
+
+/**
+ * Deixa no select de obras só as da empresa escolhida (cada opção traz data-empresa).
+ * A obra que já veio selecionada continua na lista até a empresa mudar.
+ */
+function filtrarObrasPorEmpresa(selectEmpresa, selectObra) {
+    const vazia = selectObra.querySelector('option[value=""]');
+    const obras = [...selectObra.querySelectorAll('option[data-empresa]')];
+
+    const filtrar = (manter = '') => {
+        const visiveis = obras.filter((o) => (selectEmpresa.value !== '' && o.dataset.empresa === selectEmpresa.value) || (manter !== '' && o.value === manter));
+        selectObra.replaceChildren(vazia, ...visiveis);
+        selectObra.value = manter;
+        selectObra.disabled = selectEmpresa.value === '' && visiveis.length === 0;
+        $(selectObra).trigger('change');
+    };
+
+    // O select2 avisa a mudança só pelo jQuery.
+    $(selectEmpresa).on('change', () => filtrar());
+    filtrar(selectObra.value);
+}
+
+
 function requestIntoModal(url) {
-//TODO: ativar select2
 
     blockpage();
     axios.get(url).then(view => {
         unblockpage();
 
         $('#modal-default').html(view.data);
+        iniciarSelect2('#modal-default');
         $('#modal-default').modal('show');
-
-        //
-        // $('.searchableselect').select2({
-        //     closeOnSelect: true,
-        // });
     }).catch((erro) => {
         unblockpage();
         console.error('ERRO', erro)

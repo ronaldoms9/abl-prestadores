@@ -140,7 +140,9 @@ Código em `app/Integrations/Uau/`. Tudo passa pela interface `UauGateway`.
   ("Fora do UAU"). Essa linha exige a empresa, em `pessoa_juridica_id`: PJ ativa e com
   `uau_codigo` (fatia 7i); a `descricao` ficou só nos rateios anteriores. As linhas de cada vigência somam 100. Uma regra só:
   `DefinirCentrosDeCusto`. A `obra_id` do colaborador é a obra principal (maior percentual
-  vigente hoje); rateio com data futura troca a principal no dia, pelo
+  vigente hoje). O centro de custo inicial é uma obra da empresa contratante (fatia 7j); no rateio,
+  cada linha escolhe a empresa e depois a obra dela. Em telas com empresa e obra, use a classe
+  `select2`, `data-empresa` nas opções de obra e `filtrarObrasPorEmpresa` (`requests.js`). Rateio com data futura troca a principal no dia, pelo
   `colaboradores:atualizar-obra-principal` (00:10). O `deploy.sh` roda o `AcessosSeeder`, que
   leva as permissões novas aos perfis da produção.
 - **Carga por planilha** (botão Carregar planilha da tela Pessoas, permissão `pessoa-importar`):

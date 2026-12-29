@@ -180,7 +180,9 @@ ABL PRIME informar o significado de cada código. Depois disso, passa a mostrar 
 - as alterações aparecem no histórico da pessoa e do colaborador;
 - o colaborador nasce em "pré-admissão" (a admissão completa, com contrato, chega na Entrega 3);
 - o cargo cadastrado aparece no formulário do colaborador, e um cargo desativado não aparece;
-- o centro de custo inicial lista as obras de todas as empresas, como "empresa · obra";
+- o centro de custo inicial lista só as obras da empresa contratante escolhida;
+- no rateio, cada linha lista só as obras da empresa daquela linha;
+- as listas de empresa e de obra têm campo de busca;
 - o rateio mostra as duas obras e uma linha "Fora do UAU" com 20% e a empresa escolhida;
 - sem a empresa da parte fora do UAU, o rateio não é salvo; com 100% nas obras, o campo some;
 - uma soma acima de 100% ou uma obra repetida é recusada com aviso;
